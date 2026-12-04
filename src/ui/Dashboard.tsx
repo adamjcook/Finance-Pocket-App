@@ -14,7 +14,7 @@ import {
   todayISO,
 } from '../logic/progress';
 import { formatMoneyWhole } from '../logic/money';
-import { dayRange, localDay, paydaySummary, windowMonthName } from '../logic/payday';
+import { dayRange, localDay, paydaySummary } from '../logic/payday';
 import { checkInFor, latestUpdateBatch } from '../logic/checkin';
 import { cardForecast } from '../logic/news';
 import { ourStory } from '../logic/story';
@@ -523,15 +523,14 @@ export function Dashboard() {
         </p>
       </header>
 
-      {summary!.checkIn ? (
+      {/* The payday summary shows only while payday is on; once its window
+          has closed, the "Since our payday" line takes over. */}
+      {paydayOpen ? (
         <CheckInCard
-          checkIn={summary!.checkIn}
+          checkIn={summary!.checkIn!}
           names={names}
-          payday={{
-            label: paydayOpen ? 'Our payday so far' : `Our ${windowMonthName(summary!.window)} payday`,
-            days: dayRange(summary!.window.opens, summary!.closes),
-          }}
-          open={paydayOpen}
+          payday={{ label: 'Our payday so far', days: dayRange(summary!.window.opens, summary!.closes) }}
+          open
           perspective={perspective}
           currency={currency}
           undoIds={mine && checkIn && !batch!.voided ? batch!.ids : null}
