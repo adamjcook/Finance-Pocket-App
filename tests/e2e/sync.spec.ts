@@ -818,7 +818,7 @@ test('a pension and a Junior ISA: their own cards and lines, never in net worth'
   await expect(page.locator('.net-worth')).toContainText('£1,000');
 });
 
-test('the payday summary: every update in the window adds up, then it stays until next payday', async ({ page }) => {
+test('the payday summary: every update in the window adds up, then it goes once payday is over', async ({ page }) => {
   // Paydays left at the default (the day before the last working day), so
   // November's window is Fri 27 Nov – Wed 2 Dec. The phone's clock starts on payday.
   await page.clock.install({ time: new Date('2026-11-27T12:00:00') });
@@ -846,7 +846,7 @@ test('the payday summary: every update in the window adds up, then it stays unti
 
   // Payday, nothing saved yet: the nudge.
   await page.goto('.#/');
-  await expect(page.locator('.home-card.payday')).toContainText("It's payday");
+  await expect(page.locator('.home-card.payday')).toContainText('It’s payday');
   await expect(page.locator('.month-verdict')).toHaveCount(0);
 
   // Two saves on payday add up into one summary.
@@ -864,16 +864,14 @@ test('the payday summary: every update in the window adds up, then it stays unti
   await expect(card.getByRole('button', { name: 'Add more balances' })).toBeVisible();
   await expect(page.locator('.month-verdict')).toHaveCount(0);
 
-  // A fortnight on, it's November's payday, unchanged by a mid-month update,
-  // which the "since our payday" line picks up instead.
+  // A fortnight on, payday is over: the summary has gone, and a mid-month
+  // update is picked up by the "since our payday" line instead.
   await page.clock.setSystemTime(new Date('2026-12-10T12:00:00'));
   await page.goto('.#/update');
   await page.getByLabel('New balance for Barclaycard').fill('700');
   await page.getByRole('button', { name: /Save 1 update/ }).click();
   await expect(page.locator('.hero-note')).toContainText('10 Dec');
-  await expect(card).toContainText('Our November payday · 27 Nov – 2 Dec');
-  await expect(card).toContainText('down £200');
-  await expect(card.getByRole('button', { name: 'Add more balances' })).toHaveCount(0);
+  await expect(card).toHaveCount(0);
   const verdict = page.locator('.month-verdict');
   await expect(verdict).toContainText('Since our payday');
   await expect(verdict).toContainText('card debt down £100');
