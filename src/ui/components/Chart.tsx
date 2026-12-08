@@ -187,7 +187,7 @@ export function Chart({ series, currency, color, height = 110 }: Props) {
       >
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color={color} stop-opacity="0.28" />
+            <stop offset="0" stop-color={color} style="stop-opacity: var(--chart-fill)" />
             <stop offset="1" stop-color={color} stop-opacity="0" />
           </linearGradient>
         </defs>

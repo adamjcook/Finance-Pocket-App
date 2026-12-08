@@ -64,16 +64,18 @@
   --fs-micro: 11px; /* tab labels, chips, the dev banner */
 
   /* Light text on a dark ground reads thinner, so dark mode carries body text
-     half a step heavier; light mode drops back to the regular weight. */
+     half a step heavier; light mode sits just above regular. */
   --fw-body: 450;
   --fw-label: 550;
   --fw-strong: 600;
   --fw-bold: 700;
+  /* How strong a chart's fill is at its top edge (it fades to nothing). */
+  --chart-fill: 0.28;
   color-scheme: dark;
 }
 
 :root[data-theme='light'] {
-  --bg: #f0f4f2;
+  --bg: #e7ede9;
   --bg-wash: color-mix(in srgb, var(--brand) 19%, transparent);
   --bg-wash-low: color-mix(in srgb, var(--brand) 9%, transparent);
   --bg-line: rgb(47 94 72 / 0.17);
@@ -82,8 +84,8 @@
   --surface-3: #e3e7e5;
   --separator: rgb(15 30 20 / 0.08);
   --text: #0f1210;
-  --text-2: #5e6360;
-  --text-3: #676d6a; /* ≥4.5:1 on --bg, --surface and --surface-2 */
+  --text-2: #4b504d;
+  --text-3: #5c625f; /* ≥4.5:1 on --bg, --surface and --surface-2 */
   --brand: #2f5e48; /* the icon's own green: white text 7.5:1 */
   --brand-fg: #2f5e48;
   --primary-ink: #ffffff;
@@ -91,8 +93,11 @@
   --accent: #00756a; /* ≥4.5:1 on white, the bg and its own 14% pill tint */
   --debt: #b85c0a;
   --danger: #d92d20;
-  --card-shadow: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
+  /* A hairline edge as well as the lift, so white cards hold their shape on
+     the pale page. */
+  --card-shadow: 0 0 0 1px rgb(15 30 20 / 0.07), 0 1px 2px rgb(16 24 40 / 0.05), 0 2px 6px rgb(16 24 40 / 0.06);
+  --chart-fill: 0.4;
   --overlay-shadow: 0 12px 32px rgb(16 24 40 / 0.16);
-  --fw-body: 400;
+  --fw-body: 425;
   color-scheme: light;
 }
