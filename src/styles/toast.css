@@ -1,0 +1,30 @@
+/* ---- update toast --------------------------------------------------------- */
+
+.toast {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--tabbar-h) + 12px + env(safe-area-inset-bottom));
+  max-width: 520px;
+  margin: 0 auto;
+  background: var(--surface);
+  border-radius: 18px;
+  padding: 10px 10px 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-subhead);
+  font-weight: var(--fw-label);
+  box-shadow: var(--overlay-shadow);
+  z-index: 30;
+}
+
+:root:not([data-theme='light']) .toast {
+  background: var(--surface-2);
+}
+
+.toast button {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: var(--fs-subhead);
+}

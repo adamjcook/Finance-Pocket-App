@@ -1,0 +1,219 @@
+/* ---- sync ---------------------------------------------------------------- */
+
+.action-tile {
+  width: 100%;
+  min-height: 0;
+  padding: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+  text-align: left;
+}
+
+.action-tile:active:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.tile-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.action-tile.primary .tile-icon {
+  background: var(--primary);
+  color: var(--primary-ink);
+}
+
+.tile-title {
+  display: block;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-strong);
+}
+
+.tile-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-footnote);
+  font-weight: var(--fw-body);
+  color: var(--text-2);
+  line-height: 1.4;
+}
+
+.steps {
+  list-style: none;
+  padding: 0;
+  counter-reset: step;
+}
+
+.steps li {
+  counter-increment: step;
+  position: relative;
+  padding: 0 0 14px 36px;
+  font-size: var(--fs-subhead);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.steps li:last-child {
+  padding-bottom: 0;
+}
+
+.steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: -1px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-bold);
+}
+
+.qr-holder {
+  display: grid;
+  place-items: center;
+  background: #fff;
+  border-radius: var(--radius-lg);
+  padding: 14px;
+  box-shadow: var(--card-shadow);
+}
+
+.qr-holder {
+  /* a grid item may otherwise refuse to shrink below the canvas's own size */
+  min-width: 0;
+}
+
+/* The qrcode library writes an inline 480px width on the canvas; the code must
+   fit the card (and keep its quiet zone) on any phone, so this has to win. */
+.qr-holder canvas {
+  width: 100% !important;
+  max-width: 380px;
+  height: auto !important;
+  aspect-ratio: 1;
+  image-rendering: pixelated;
+}
+
+.scan-frame {
+  position: relative;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: #000;
+  aspect-ratio: 3 / 4;
+}
+
+.scan-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* corner brackets over the camera feed */
+.scan-frame::after {
+  content: '';
+  position: absolute;
+  inset: 18%;
+  border-radius: 18px;
+  --c: rgb(255 255 255 / 0.9);
+  background:
+    linear-gradient(var(--c), var(--c)) top left / 26px 3px,
+    linear-gradient(var(--c), var(--c)) top left / 3px 26px,
+    linear-gradient(var(--c), var(--c)) top right / 26px 3px,
+    linear-gradient(var(--c), var(--c)) top right / 3px 26px,
+    linear-gradient(var(--c), var(--c)) bottom left / 26px 3px,
+    linear-gradient(var(--c), var(--c)) bottom left / 3px 26px,
+    linear-gradient(var(--c), var(--c)) bottom right / 26px 3px,
+    linear-gradient(var(--c), var(--c)) bottom right / 3px 26px;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+.progress-strip {
+  display: flex;
+  gap: 3px;
+  margin-top: 14px;
+}
+
+.progress-cell {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  transition: background-color 160ms ease;
+}
+
+.progress-cell.got {
+  background: var(--accent);
+}
+
+/* The 6-character check code wherever it appears in a row: a code to
+   compare character by character, so fixed-width and spaced out. */
+.qr-label {
+  margin-top: 26px;
+}
+
+.check-code {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  letter-spacing: 0.1em;
+}
+
+.hash-code {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 32px;
+  font-weight: var(--fw-strong);
+  letter-spacing: 0.22em;
+  text-align: center;
+  padding: 16px 0 16px 0.22em;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.success-mark {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin: 8px auto 18px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+}
+
+.stat-line {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--fs-subhead);
+  padding: 6px 0;
+  color: var(--text-2);
+}
+
+.stat-line strong {
+  color: var(--text);
+  font-weight: var(--fw-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.error-box {
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  background: color-mix(in srgb, var(--danger) 12%, var(--surface));
+  color: var(--text);
+  font-size: var(--fs-subhead);
+  line-height: 1.5;
+}

@@ -1,0 +1,240 @@
+/* ---- dashboard ---------------------------------------------------------------- */
+
+.dash-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0 4px;
+}
+
+.app-logo {
+  display: block;
+  width: 30px;
+  height: 30px;
+  border-radius: 22.66%; /* the icon's own corner (rx 116/512) */
+  flex: none;
+}
+
+.dash-top h1 {
+  font-size: var(--fs-heading);
+  letter-spacing: -0.01em;
+  font-weight: var(--fw-bold);
+}
+
+.subtitle {
+  margin-left: auto;
+  font-size: var(--fs-footnote);
+  font-weight: var(--fw-label);
+  color: var(--text-2);
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hero {
+  padding: 28px 0 26px;
+}
+
+.hero-label {
+  font-size: var(--fs-footnote);
+  font-weight: var(--fw-label);
+  color: var(--text-2);
+}
+
+.net-worth {
+  font-size: var(--fs-display);
+  line-height: 1.1;
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  margin-top: 4px;
+}
+
+.net-worth.negative {
+  color: var(--debt);
+}
+
+/* reorderable dashboard cards: each section *is* the card, so collapsing to
+   just its header during a drag still reads as a card being moved */
+.dash-section {
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--card-shadow);
+  margin-bottom: 12px;
+  /* keeps child margins inside, so getBoundingClientRect() is the card's
+     true footprint — the drag-reorder maths depends on it */
+  display: flow-root;
+}
+
+.dash-section.dragging {
+  position: relative;
+  z-index: 5;
+  box-shadow: var(--overlay-shadow);
+  transform-origin: center;
+}
+
+/* Non-dragged cards shift by transform alone to preview the landing gap. */
+.dash-section.shifting {
+  transition: transform 160ms ease;
+}
+
+.dash-section h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 8px 0 18px;
+  font-size: var(--fs-subhead);
+  font-weight: var(--fw-strong);
+  color: var(--text-2);
+  letter-spacing: 0;
+}
+
+.dash-section.dragging h2 {
+  padding-bottom: 14px;
+}
+
+.drag-handle {
+  min-height: 32px;
+  width: 36px;
+  padding: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-3);
+  cursor: grab;
+  touch-action: none;
+}
+
+.drag-handle:active:not(:disabled) {
+  cursor: grabbing;
+  transform: none;
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+.dash-body {
+  padding: 8px 18px 18px;
+}
+
+/* Headline figure with its 30-day change beside it. The figure never shrinks
+   below its own width; when a large balance leaves no room, the change drops
+   to its own line, still right-aligned, instead of colliding with it. */
+.figure-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.figure-row > .grow {
+  flex: 1 1 min-content;
+}
+
+.figure-row .big-number {
+  white-space: nowrap;
+}
+
+.figure-row > :last-child {
+  margin-left: auto;
+}
+
+.big-number {
+  font-size: var(--fs-title);
+  line-height: 1.15;
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.figure-caption {
+  font-size: var(--fs-footnote);
+  color: var(--text-2);
+  margin-top: 2px;
+}
+
+.delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 9px 4px 7px;
+  border-radius: 999px;
+  font-size: var(--fs-footnote);
+  font-weight: var(--fw-strong);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.delta .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.delta-up {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.delta-down {
+  color: var(--debt);
+  background: color-mix(in srgb, var(--debt) 14%, transparent);
+}
+
+.delta-note {
+  font-size: var(--fs-caption);
+  color: var(--text-3);
+  text-align: right;
+  margin-top: 4px;
+}
+
+.debt-hero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+/* goal block: label + figure, a slim bar, and the per-month ask */
+.goal {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  font-size: var(--fs-subhead);
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+.goal strong {
+  color: var(--text);
+  font-weight: var(--fw-strong);
+}
+
+.goal.done {
+  color: var(--accent);
+  font-weight: var(--fw-strong);
+}
+
+.goal-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  overflow: hidden;
+  margin-top: 10px;
+}
+
+.goal-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.empty-note {
+  font-size: var(--fs-subhead);
+  color: var(--text-2);
+  line-height: 1.5;
+}

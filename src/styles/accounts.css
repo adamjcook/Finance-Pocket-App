@@ -1,0 +1,128 @@
+/* ---- accounts --------------------------------------------------------------- */
+
+.account-row.archived {
+  opacity: 0.5;
+}
+
+.account-main {
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.account-main:focus-visible {
+  border-radius: var(--radius-sm);
+  outline-offset: 4px;
+}
+
+.account-name {
+  font-weight: var(--fw-label);
+  letter-spacing: -0.006em;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.account-name > .name-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.balance {
+  flex: none;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-strong);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.balance.unset {
+  color: var(--text-3);
+  font-weight: var(--fw-label);
+}
+
+.chip {
+  display: inline-block;
+  flex: none;
+  font-size: var(--fs-micro);
+  font-weight: var(--fw-strong);
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  letter-spacing: 0.01em;
+}
+
+.chip-alias {
+  /* An alias is one of yours, not a figure: brand green, not data teal. */
+  background: color-mix(in srgb, var(--brand-fg) 16%, transparent);
+  color: var(--brand-fg);
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 0 4px;
+  font-size: var(--fs-subhead);
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.group-total {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+}
+
+/* ---- accounts: update mode --------------------------------------------------- */
+
+.update-row .money-input input {
+  width: 132px;
+}
+
+.update-row.changed .money-input input {
+  background: color-mix(in srgb, var(--brand-fg) 12%, var(--surface-2));
+}
+
+.sticky-action {
+  position: sticky;
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 12px);
+  margin-top: 20px;
+  z-index: 4;
+}
+
+.btn-primary:disabled {
+  opacity: 1;
+  background: var(--surface-2);
+  color: var(--text-3);
+}
+
+/* ---- empty states ------------------------------------------------------------ */
+
+.empty {
+  text-align: center;
+  padding: 48px 24px;
+  color: var(--text-2);
+}
+
+.empty-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 14px;
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+  color: var(--text-2);
+}
+
+.empty h3 {
+  font-size: var(--fs-heading);
+  font-weight: var(--fw-strong);
+  color: var(--text);
+  margin-bottom: 6px;
+}

@@ -1,0 +1,98 @@
+/* ==========================================================================
+   MC Bank design system (the FinPair project)
+   Graphite surfaces with the faintest lean towards the icon's green; the
+   icon's deep green owns actions and "where you are" (main buttons, the
+   selected tab, switches, focus, selection); teal and amber stay reserved
+   for data (growth vs. what's owed). Dark is the default; light is opt-in
+   per phone. Neutrals are the old graphite re-hued to the icon green in
+   OKLCH at very low chroma, so lightness and contrast are unchanged.
+   ========================================================================== */
+
+:root {
+  --bg: #0b0e0c;
+  /* The page behind the cards: a wash of the icon's green from the top
+     corner and faint contour lines (see body::before / ::after). */
+  --bg-wash: color-mix(in srgb, var(--brand) 36%, transparent);
+  --bg-wash-low: color-mix(in srgb, var(--brand) 17%, transparent);
+  --bg-line: rgb(150 205 175 / 0.12);
+  --surface: #151917;
+  --surface-2: #1e2321;
+  --surface-3: #2b302d;
+  --separator: rgb(255 255 255 / 0.07);
+  --text: #f3f6f4;
+  --text-2: #a3a9a6;
+  --text-3: #858b88; /* ≥4.5:1 on --bg, --surface and --surface-2 */
+
+  /* The icon's green. --brand fills main actions (white text 6.3:1, and 3:1
+     against the page so a button reads as a button); --brand-fg is the
+     lighter green for marks on the dark page: the selected tab, focus,
+     selection, the caret (7.6:1). Kept apart from --accent, which is data. */
+  --brand: #346a51;
+  --brand-fg: #68b08d;
+  --primary: var(--brand);
+  --primary-ink: #ffffff;
+  /* Ink on a teal --accent fill (milestone ticks). */
+  --on-accent: #0b0e0c;
+
+  /* Growth, progress, positive change. A cyan-leaning teal (OKLCH hue ~184),
+     so data reads apart from the icon green (hue ~162) used for actions. */
+  --accent: #4dd7c6;
+  --debt: #f2a65a; /* money owed */
+  --danger: #ff6b6b;
+  --focus: color-mix(in srgb, var(--brand-fg) 70%, transparent);
+
+  --card-shadow: none;
+  --overlay-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
+  --radius-lg: 20px;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --gutter: 20px;
+  --tabbar-h: 58px;
+
+  /* Type roles. One family (Figtree Variable); each role is a size the eye can
+     tell apart from its neighbours, named for its job rather than its value.
+     Pixels on purpose: the app is phone-only and the layout is tuned to them. */
+  --fs-display: 44px; /* net worth, first-run wordmark */
+  --fs-title: 30px; /* page titles and headline figures */
+  --fs-lead: 17px; /* first-run lede */
+  --fs-heading: 17px; /* section titles, the Home wordmark */
+  --fs-body: 16px; /* rows, inputs, balances */
+  --fs-control: 15px; /* buttons, page ledes */
+  --fs-subhead: 14px; /* card headings, compact rows, toasts */
+  --fs-footnote: 13px; /* field labels, hints, row subtitles */
+  --fs-caption: 12px; /* chart tooltips, small notes */
+  --fs-micro: 11px; /* tab labels, chips, the dev banner */
+
+  /* Light text on a dark ground reads thinner, so dark mode carries body text
+     half a step heavier; light mode drops back to the regular weight. */
+  --fw-body: 450;
+  --fw-label: 550;
+  --fw-strong: 600;
+  --fw-bold: 700;
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  --bg: #f0f4f2;
+  --bg-wash: color-mix(in srgb, var(--brand) 19%, transparent);
+  --bg-wash-low: color-mix(in srgb, var(--brand) 9%, transparent);
+  --bg-line: rgb(47 94 72 / 0.17);
+  --surface: #ffffff;
+  --surface-2: #eff2f0;
+  --surface-3: #e3e7e5;
+  --separator: rgb(15 30 20 / 0.08);
+  --text: #0f1210;
+  --text-2: #5e6360;
+  --text-3: #676d6a; /* ≥4.5:1 on --bg, --surface and --surface-2 */
+  --brand: #2f5e48; /* the icon's own green: white text 7.5:1 */
+  --brand-fg: #2f5e48;
+  --primary-ink: #ffffff;
+  --on-accent: #ffffff;
+  --accent: #00756a; /* ≥4.5:1 on white, the bg and its own 14% pill tint */
+  --debt: #b85c0a;
+  --danger: #d92d20;
+  --card-shadow: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
+  --overlay-shadow: 0 12px 32px rgb(16 24 40 / 0.16);
+  --fw-body: 400;
+  color-scheme: light;
+}

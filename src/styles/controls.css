@@ -1,0 +1,335 @@
+/* ---- form controls ------------------------------------------------------- */
+
+input,
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  font: inherit;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1.5px solid transparent;
+  background: var(--surface-2);
+  color: var(--text);
+  transition: border-color 120ms ease;
+}
+
+input::placeholder {
+  color: var(--text-3);
+}
+
+/* Focus is a clear ring in the brand green, so it can't be mistaken for a
+   field that has merely been changed (a quiet tint, below). */
+input:focus,
+select:focus {
+  outline: none;
+  border-color: var(--brand-fg);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-fg) 28%, transparent);
+}
+
+input.invalid {
+  border-color: var(--danger);
+}
+
+select {
+  padding-right: 38px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%238a919b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+}
+
+input[type='date'] {
+  min-width: 0;
+}
+
+input[type='date']::-webkit-calendar-picker-indicator {
+  opacity: 0.55;
+}
+
+:root:not([data-theme='light']) input[type='date']::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+}
+
+input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 6px;
+  border: 1.5px solid var(--text-3);
+  background: transparent;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+input[type='checkbox']:checked {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+input[type='checkbox']:checked::after {
+  content: '';
+  width: 5px;
+  height: 10px;
+  border: solid var(--primary-ink);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+
+label.field {
+  display: block;
+}
+
+label.field + label.field,
+.field + .field {
+  margin-top: 16px;
+}
+
+label.field > span:first-child,
+.field-label {
+  display: block;
+  font-size: var(--fs-footnote);
+  font-weight: var(--fw-label);
+  color: var(--text-2);
+  margin-bottom: 7px;
+}
+
+.field-hint {
+  margin-top: 7px;
+  font-size: var(--fs-footnote);
+  color: var(--text-3);
+}
+
+/* segmented control (theme, owner) */
+.segmented {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.segmented button {
+  flex: 1;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--fs-subhead);
+  font-weight: var(--fw-label);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.segmented button[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.12),
+    0 0 0 0.5px rgb(0 0 0 / 0.04);
+}
+
+:root:not([data-theme='light']) .segmented button[aria-pressed='true'] {
+  background: var(--surface-3);
+}
+
+.segmented button:active:not(:disabled) {
+  transform: none;
+}
+
+/* settings-style row with a control on the right */
+.setting-row {
+  justify-content: space-between;
+}
+
+/* "Which of you is this phone?": the question above, the two names below it. */
+.whose-phone {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+
+.whose-phone .segmented button {
+  flex: 1;
+}
+
+.setting-row > .setting-label {
+  flex: none;
+  max-width: 55%;
+}
+
+.setting-row input,
+.setting-row select {
+  background-color: transparent;
+  text-align: right;
+  min-height: 40px;
+  padding: 0 4px;
+  color: var(--text-2);
+}
+
+.setting-row select {
+  /* A select is as wide as its longest option; let it shrink to the space
+     beside the label instead, cutting long account names off with "…". */
+  width: auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-right: 28px;
+  background-position: right 6px center;
+  text-align: right;
+  text-align-last: right;
+}
+
+.setting-row input:focus,
+.setting-row select:focus {
+  color: var(--text);
+  border-color: transparent;
+}
+
+.setting-row input[type='date'] {
+  width: auto;
+  max-width: 170px;
+}
+
+/* Settings → Paydays: who and the rule above, the choices below. */
+.payday-setting {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+
+.payday-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.payday-controls select {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+  min-height: 40px;
+}
+
+.payday-controls select:first-child {
+  flex-basis: 100%;
+}
+
+.setting-control {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.clear-btn {
+  width: 30px;
+  min-height: 30px;
+  padding: 0;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  flex: none;
+}
+
+.clear-btn .icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* ---- money input ------------------------------------------------------------ */
+
+.money-input {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.money-input .prefix {
+  position: absolute;
+  left: 12px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.money-input input {
+  width: 136px;
+  min-height: 42px;
+  padding: 0 12px 0 26px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--fw-label);
+}
+
+.money-input.wide,
+.money-input.wide input {
+  width: 100%;
+}
+
+.setting-row .money-input input {
+  width: 140px;
+  background: transparent;
+  padding-right: 4px;
+  color: var(--text-2);
+}
+
+.setting-row .money-input input:focus {
+  color: var(--text);
+  border-color: transparent;
+}
+
+/* ---- tab bar ---------------------------------------------------------------- */
+
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 15;
+  display: flex;
+  justify-content: center;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-top: 0.5px solid var(--separator);
+  padding: 0 8px env(safe-area-inset-bottom);
+}
+
+.tab {
+  flex: 1;
+  max-width: 110px;
+  height: var(--tabbar-h);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: var(--fs-micro);
+  font-weight: var(--fw-label);
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  color: var(--text-3);
+  transition: color 120ms ease;
+}
+
+.tab.active {
+  color: var(--text);
+}
+
+.tab.active .icon {
+  color: var(--brand-fg);
+}
