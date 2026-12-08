@@ -189,3 +189,18 @@
 .switch[aria-checked='true']:active:not(:disabled) {
   background: var(--brand);
 }
+
+/* Settings' first group: whether the phones agree, and a backup nudge when
+   one is due. Plain lines, not a list, lined up with the group label. */
+.status-lines {
+  padding: 0 4px;
+}
+
+.status-lines .group-label {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.status-lines .sync-line {
+  margin-top: 0;
+}

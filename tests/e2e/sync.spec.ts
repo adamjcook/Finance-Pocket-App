@@ -184,8 +184,8 @@ test('second phone joins via setup and owners stay consistent (no flip)', async 
   const hashB = await phoneB.evaluate(() => window.__syncTest.stateHash());
   expect(hashA).toBe(hashB);
 
-  // Home says the phones agree, as of that sync.
-  await phoneA.goto('.#/');
+  // Settings says the phones agree, as of that sync.
+  await phoneA.goto('.#/settings');
   await expect(phoneA.locator('.sync-line')).toContainText('Same as Sam’s phone · synced just now');
 
   // Settings names the two of you from each phone's own side. A set up, so
@@ -745,7 +745,7 @@ test('automatic sync: after one QR handshake, updates reach the other phone thro
   // …and Sam's phone publishes its merged copy back, so the two agree —
   // which Adam's Home then says, once it has seen Sam's copy.
   await expect.poll(() => slots.size, { timeout: 10000 }).toBe(2);
-  await phoneA.goto('.#/');
+  await phoneA.goto('.#/settings');
   await phoneA.reload();
   await expect(phoneA.locator('.sync-line')).toContainText('Same on Sam’s phone', { timeout: 10000 });
   await phoneB.goto('.#/sync');
@@ -772,7 +772,8 @@ test('a month that went the wrong way: the cards agree with the check-in, in pla
   await expect(cards.locator('.delta')).toHaveClass(/delta-flat/);
   // Savings didn't move in this update, so no chip at all.
   await expect(page.locator('.dash-section', { hasText: 'Savings & investments' }).locator('.delta')).toHaveCount(0);
-  // Not synced yet: Home says so, with a way to fix it.
+  // Not synced yet: Settings says so, with a way to fix it.
+  await page.goto('.#/settings');
   await expect(page.locator('.sync-line')).toContainText('Not synced with');
   await expect(page.locator('.sync-line')).toHaveAttribute('href', '#/sync');
 });
@@ -879,7 +880,7 @@ test('the payday summary: every update in the window adds up, then it goes once 
   await expect(verdict).toContainText('card debt down £100');
 });
 
-test('backups: Home asks for one once there is history, saving it clears the ask, and it restores on a new phone', async ({
+test('backups: Settings asks for one once there is history, saving it clears the ask, and it restores on a new phone', async ({
   browser,
 }) => {
   const contextA = await browser.newContext({ acceptDownloads: true });
@@ -892,8 +893,8 @@ test('backups: Home asks for one once there is history, saving it clears the ask
   await addAccount(page, 'Barclaycard', 'Credit card', '1800');
 
   // A brand-new phone isn't nagged straight away.
-  await page.goto('.#/');
-  await expect(page.locator('.net-worth')).toBeVisible();
+  await page.goto('.#/settings');
+  await expect(page.locator('.sync-line')).toBeVisible();
   const nudge = page.getByRole('button', { name: /No backup/ });
   await expect(nudge).toHaveCount(0);
 
@@ -922,8 +923,11 @@ test('backups: Home asks for one once there is history, saving it clears the ask
   });
   await expect(page.getByText('Imported 1 balance update and 1 account change.')).toBeVisible();
 
-  // Now Home suggests saving one, and one tap does it.
+  // Now Settings suggests saving one (Home stays out of it), and one tap does it.
   await page.goto('.#/');
+  await expect(page.locator('.net-worth')).toBeVisible();
+  await expect(nudge).toHaveCount(0);
+  await page.goto('.#/settings');
   await expect(nudge).toHaveText(/No backup saved from this phone yet\s*Save one/);
   const [download] = await Promise.all([page.waitForEvent('download'), nudge.click()]);
   expect(download.suggestedFilename()).toMatch(/^finpair-backup-\d{4}-\d{2}-\d{2}\.json$/);
@@ -935,8 +939,6 @@ test('backups: Home asks for one once there is history, saving it clears the ask
   await page.goto('.#/settings');
   await page.reload();
   await expect(page.locator('.group-footer', { hasText: 'This phone last saved one on' })).toBeVisible();
-  await page.goto('.#/');
-  await expect(page.locator('.net-worth')).toBeVisible();
   await expect(nudge).toHaveCount(0);
 
   // The saved file restores everything on a new phone.

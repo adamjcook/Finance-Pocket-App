@@ -74,7 +74,7 @@ both phones.
 
 Settings → **Save a backup file** saves everything as a single JSON file. On Android it opens
 the share sheet, so it can go straight to Drive or your password manager. If a phone hasn't saved
-one in three months (or ever, once it has a month of history), Home says so under the sync line,
+one in three months (or ever, once it has a month of history), the top of Settings says so,
 with one tap to save. **Import / restore backup** merges it back
 (also useful for moving to a new phone).
 

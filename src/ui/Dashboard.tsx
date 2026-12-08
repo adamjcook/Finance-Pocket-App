@@ -22,7 +22,7 @@ import { LogoMark } from './components/LogoMark';
 import { Confetti } from './components/Confetti';
 import { CountUp } from './components/CountUp';
 import { navigate } from '../router';
-import { BackupLine, CheckInCard, NewsLine, PaydayCard, SyncLine } from './components/HomeCards';
+import { CheckInCard, NewsLine, PaydayCard } from './components/HomeCards';
 import { DebtCard, LoansCard, SavingsCard } from './components/HomeSections';
 import { useCardReorder } from './useCardReorder';
 import type { DashboardSectionKey, DeviceState, SyncedState } from '../model/types';
@@ -248,8 +248,6 @@ function Home({ state, device }: { state: SyncedState; device: DeviceState }) {
           </p>
         )}
         {lastUpdate && <div class="hero-note">Balances as of {formatDay(lastUpdate)}</div>}
-        {hasAccounts && <SyncLine state={state} device={device} />}
-        {hasAccounts && <BackupLine state={state} device={device} today={today} />}
       </section>
 
       {!hasAccounts && (
