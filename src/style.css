@@ -1161,6 +1161,20 @@ label.field > span:first-child,
   pointer-events: none;
 }
 
+/* Every candidate date stacked in one grid cell, only the real one visible:
+   the box keeps the widest one's width. Right-aligned so the colon and
+   amount stay put. */
+.chart-tooltip-day {
+  display: inline-grid;
+  justify-items: end;
+}
+.chart-tooltip-day > * {
+  grid-area: 1 / 1;
+}
+.chart-tooltip-day > [aria-hidden] {
+  visibility: hidden;
+}
+
 
 .chart svg {
   display: block;
