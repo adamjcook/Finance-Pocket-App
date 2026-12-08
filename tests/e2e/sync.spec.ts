@@ -87,7 +87,8 @@ test('setup, accounts, balance updates, and dashboard progress', async ({ page }
   await expect(checkIn).toContainText('down £1,500');
   await expect(checkIn.getByRole('button', { name: 'Undo the last update' })).toBeVisible();
   // Net worth went up, so Home celebrates it — once.
-  await expect(page.locator('.net-gain')).toHaveText('£1,500 since the last update');
+  await expect(page.locator('.net-change .delta.celebrate')).toContainText('£1,500');
+  await expect(page.locator('.net-change')).toContainText('since the last update');
   await expect(page.locator('.app-logo.celebrate')).toHaveCount(1);
   // The confetti appears as the count lands, then cleans up after itself.
   await expect(page.locator('canvas.confetti')).toHaveCount(1);
@@ -183,8 +184,8 @@ test('second phone joins via setup and owners stay consistent (no flip)', async 
   const hashB = await phoneB.evaluate(() => window.__syncTest.stateHash());
   expect(hashA).toBe(hashB);
 
-  // Home says the phones agree, as of that sync.
-  await phoneA.goto('.#/');
+  // Settings says the phones agree, as of that sync.
+  await phoneA.goto('.#/settings');
   await expect(phoneA.locator('.sync-line')).toContainText('Same as Sam’s phone · synced just now');
 
   // Settings names the two of you from each phone's own side. A set up, so
@@ -281,7 +282,7 @@ test('light mode is opt-in, applies live, and persists across a reload', async (
   await page.goto('.#/settings');
   await page.getByRole('button', { name: 'Light', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(240, 244, 242)');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(231, 237, 233)');
 
   // Persists across a reload — it's a device preference, not just an in-memory var
   await expect.poll(async () => (await storedDevice(page))?.theme).toBe('light');
@@ -628,7 +629,7 @@ test('payday update: mistypes are caught, drafts survive a reload, and a check-i
   // Undo puts the headline back too: no stale figure or gain left on screen.
   await expect(page.locator('.net-worth')).toContainText('−£1,800');
   await expect(page.locator('.net-worth')).not.toContainText('−£1,600');
-  await expect(page.locator('.net-gain')).toHaveCount(0);
+  await expect(page.locator('.net-change .delta.celebrate')).toHaveCount(0);
   await page.goto('.#/accounts');
   await expect(page.locator('.account-row', { hasText: 'Barclaycard' })).toContainText('£1,800.00');
 });
@@ -661,14 +662,15 @@ test('the partner who did not do the update sees it too, after syncing', async (
   await expect(card).not.toContainText('updated');
   await expect(card).toContainText('down £400');
   await expect(card.getByRole('button', { name: 'Undo the last update' })).toHaveCount(0);
-  await expect(phoneB.locator('.net-gain')).toHaveText('£400 since the last update');
+  await expect(phoneB.locator('.net-change .delta.celebrate')).toContainText('£400');
+  await expect(phoneB.locator('.net-change')).toContainText('since the last update');
 
   // It survives the app being reopened, without celebrating again, and
   // stays: the payday summary isn't dismissed.
   await phoneB.reload();
   await expect(phoneB.locator('.checkin')).toContainText('Our payday so far');
   await phoneB.waitForTimeout(2500);
-  await expect(phoneB.locator('.net-gain')).toHaveCount(0);
+  await expect(phoneB.locator('.net-change .delta.celebrate')).toHaveCount(0);
   await expect(phoneB.locator('.checkin').getByRole('button', { name: 'Dismiss' })).toHaveCount(0);
 
   await contextA.close();
@@ -743,7 +745,7 @@ test('automatic sync: after one QR handshake, updates reach the other phone thro
   // …and Sam's phone publishes its merged copy back, so the two agree —
   // which Adam's Home then says, once it has seen Sam's copy.
   await expect.poll(() => slots.size, { timeout: 10000 }).toBe(2);
-  await phoneA.goto('.#/');
+  await phoneA.goto('.#/settings');
   await phoneA.reload();
   await expect(phoneA.locator('.sync-line')).toContainText('Same on Sam’s phone', { timeout: 10000 });
   await phoneB.goto('.#/sync');
@@ -770,7 +772,8 @@ test('a month that went the wrong way: the cards agree with the check-in, in pla
   await expect(cards.locator('.delta')).toHaveClass(/delta-flat/);
   // Savings didn't move in this update, so no chip at all.
   await expect(page.locator('.dash-section', { hasText: 'Savings & investments' }).locator('.delta')).toHaveCount(0);
-  // Not synced yet: Home says so, with a way to fix it.
+  // Not synced yet: Settings says so, with a way to fix it.
+  await page.goto('.#/settings');
   await expect(page.locator('.sync-line')).toContainText('Not synced with');
   await expect(page.locator('.sync-line')).toHaveAttribute('href', '#/sync');
 });
@@ -877,7 +880,7 @@ test('the payday summary: every update in the window adds up, then it goes once 
   await expect(verdict).toContainText('card debt down £100');
 });
 
-test('backups: Home asks for one once there is history, saving it clears the ask, and it restores on a new phone', async ({
+test('backups: Settings asks for one once there is history, saving it clears the ask, and it restores on a new phone', async ({
   browser,
 }) => {
   const contextA = await browser.newContext({ acceptDownloads: true });
@@ -890,8 +893,8 @@ test('backups: Home asks for one once there is history, saving it clears the ask
   await addAccount(page, 'Barclaycard', 'Credit card', '1800');
 
   // A brand-new phone isn't nagged straight away.
-  await page.goto('.#/');
-  await expect(page.locator('.net-worth')).toBeVisible();
+  await page.goto('.#/settings');
+  await expect(page.locator('.sync-line')).toBeVisible();
   const nudge = page.getByRole('button', { name: /No backup/ });
   await expect(nudge).toHaveCount(0);
 
@@ -920,8 +923,11 @@ test('backups: Home asks for one once there is history, saving it clears the ask
   });
   await expect(page.getByText('Imported 1 balance update and 1 account change.')).toBeVisible();
 
-  // Now Home suggests saving one, and one tap does it.
+  // Now Settings suggests saving one (Home stays out of it), and one tap does it.
   await page.goto('.#/');
+  await expect(page.locator('.net-worth')).toBeVisible();
+  await expect(nudge).toHaveCount(0);
+  await page.goto('.#/settings');
   await expect(nudge).toHaveText(/No backup saved from this phone yet\s*Save one/);
   const [download] = await Promise.all([page.waitForEvent('download'), nudge.click()]);
   expect(download.suggestedFilename()).toMatch(/^finpair-backup-\d{4}-\d{2}-\d{2}\.json$/);
@@ -933,8 +939,6 @@ test('backups: Home asks for one once there is history, saving it clears the ask
   await page.goto('.#/settings');
   await page.reload();
   await expect(page.locator('.group-footer', { hasText: 'This phone last saved one on' })).toBeVisible();
-  await page.goto('.#/');
-  await expect(page.locator('.net-worth')).toBeVisible();
   await expect(nudge).toHaveCount(0);
 
   // The saved file restores everything on a new phone.

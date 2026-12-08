@@ -26,7 +26,7 @@ const TABS: { route: string; label: string; icon: IconName }[] = [
 ];
 
 /** Status-bar colour for the installed app — matches --bg for each theme. */
-const THEME_COLOR = { dark: '#0b0e0c', light: '#f0f4f2' } as const;
+const THEME_COLOR = { dark: '#0b0e0c', light: '#e7ede9' } as const;
 
 export function App() {
   const app = useApp();

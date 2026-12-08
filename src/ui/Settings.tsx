@@ -2,9 +2,10 @@ import { useState } from 'preact/hooks';
 import { useApp, mutate, getStore, patchDevice } from '../model/store';
 import { partnerName } from './names';
 import { updateSettings, voidSnapshot } from '../model/repo';
-import { effectiveSnapshots, formatDay } from '../logic/progress';
+import { effectiveSnapshots, formatDay, toDay, todayISO } from '../logic/progress';
 import { asSyncPayload } from '../sync/codec';
 import { saveBackup } from '../model/backup';
+import { BackupLine, SyncLine } from './components/StatusLines';
 import { CURRENCIES, DEFAULT_REMINDER_PREFS, GROWTH_KINDS, type ReminderPrefs, type T212Link } from '../model/types';
 import { linkReady, pullReadings, readingNow, workerReady } from '../integrations/t212';
 import {
@@ -180,6 +181,14 @@ export function Settings() {
       <header class="page-header">
         <h1>Settings</h1>
       </header>
+
+      {state.accounts.some((a) => !a.archived) && (
+        <section class="group status-lines">
+          <h2 class="group-label">Sync and backup</h2>
+          <SyncLine state={state} device={device} />
+          <BackupLine state={state} device={device} today={toDay(todayISO())} />
+        </section>
+      )}
 
       <section class="group">
         <h2 class="group-label">Appearance</h2>
