@@ -15,6 +15,18 @@ export const HOLD_MS = 250;
 /** Movement allowed during that wait before it counts as a scroll instead. */
 const SLOP_PX = 10;
 
+const widestCache = new Map<string, string[]>();
+/** A two-digit day in every month of `day`'s year: together as wide as any date that year gets. */
+function widestDays(day: string): string[] {
+  const year = day.slice(0, 4);
+  let days = widestCache.get(year);
+  if (!days) {
+    days = Array.from({ length: 12 }, (_, m) => formatDay(`${year}-${String(m + 1).padStart(2, '0')}-28`));
+    widestCache.set(year, days);
+  }
+  return days;
+}
+
 /**
  * Minimal SVG area chart for a daily money series. Press and hold to read out
  * a day (a short vibration confirms it), then slide to move along the line.
@@ -145,7 +157,19 @@ export function Chart({ series, currency, color, height = 110 }: Props) {
       {/* Above the chart, not below: on a touchscreen a thumb resting on the
           plot to pick a point would otherwise cover a readout placed under it. */}
       {pickedPoint && (
-        <p class="chart-tooltip">{`${formatDay(pickedPoint.day)}: ${formatMoney(pickedPoint.value, currency)}`}</p>
+        <p class="chart-tooltip">
+          {/* The date sits in a box as wide as the widest date of its year, so
+              the readout doesn't wiggle as a finger slides between days. */}
+          <span class="chart-tooltip-day">
+            {widestDays(pickedPoint.day).map((d) => (
+              <span key={d} aria-hidden="true">
+                {d}
+              </span>
+            ))}
+            <span>{formatDay(pickedPoint.day)}</span>
+          </span>
+          {`: ${formatMoney(pickedPoint.value, currency)}`}
+        </p>
       )}
       <svg
         ref={svgRef}
