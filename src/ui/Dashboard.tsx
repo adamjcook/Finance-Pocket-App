@@ -98,6 +98,8 @@ function Home({ state, device }: { state: SyncedState; device: DeviceState }) {
   const showLoans =
     loans.series.length > 0 && state.accounts.some((a) => a.kind === 'loan' && !a.archived);
   const netWorth = growth.current - debt.current - loans.current;
+  // Net worth's move, over the same window as the cards below it.
+  const netChange = checkIn ? checkIn.netChange : growth.delta30 - debt.delta30 - loans.delta30;
 
   // Pensions and Junior ISAs: one compact card of rows, never in net worth.
   const showHeld = heldAccounts(state).length > 0;
@@ -202,28 +204,36 @@ function Home({ state, device }: { state: SyncedState; device: DeviceState }) {
       <NewsLine state={state} device={device} today={today} besideSummary={paydayOpen} />
 
       <section class="hero">
-        <div class="hero-label">Net worth</div>
-        <div class={`net-worth num ${netWorth < 0 ? 'negative' : ''}`}>
-          {celebrating && checkIn ? (
-            <CountUp from={netWorth - checkIn.netChange} to={netWorth} currency={currency} />
-          ) : (
-            formatMoneyWhole(netWorth, currency)
+        {/* One line: what matters is which way it's going, so the change
+            leads and the total sits beside it at an ordinary size. */}
+        <p class="net-line">
+          <span class="hero-label">Net worth</span>
+          <span class={`net-worth num ${netWorth < 0 ? 'negative' : ''}`}>{formatMoneyWhole(netWorth, currency)}</span>
+          {netChange !== 0 && (
+            <span class="net-change">
+              <span
+                class={`delta ${netChange > 0 ? 'delta-up' : 'delta-flat'} ${celebrating && checkIn ? 'celebrate' : ''}`}
+              >
+                <Icon name={netChange > 0 ? 'up' : 'down'} />
+                <span class="visually-hidden">{netChange > 0 ? 'up ' : 'down '}</span>
+                {celebrating && checkIn ? (
+                  <CountUp from={0} to={Math.abs(netChange)} currency={currency} />
+                ) : (
+                  formatMoneyWhole(Math.abs(netChange), currency)
+                )}
+              </span>
+              <span class="delta-note">{changeWindow}</span>
+            </span>
           )}
-        </div>
+        </p>
         {confetti && checkIn && (
-          // Bursts from the figure as the count lands; more when there's a milestone.
+          // Bursts from the change as the count lands; more when there's a milestone.
           <Confetti
-            originSelector=".net-worth"
+            originSelector=".net-change .delta"
             delay={1000}
             count={checkIn.milestones.length > 0 ? 64 : 40}
             onDone={() => setConfetti(false)}
           />
-        )}
-        {celebrating && checkIn && (
-          <div class="net-gain num">
-            <Icon name="up" size={14} />
-            {formatMoneyWhole(checkIn.netChange, currency)} since the last update
-          </div>
         )}
         {monthVerdict && (
           <p class="month-verdict">

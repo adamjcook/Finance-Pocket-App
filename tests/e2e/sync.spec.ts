@@ -87,7 +87,8 @@ test('setup, accounts, balance updates, and dashboard progress', async ({ page }
   await expect(checkIn).toContainText('down £1,500');
   await expect(checkIn.getByRole('button', { name: 'Undo the last update' })).toBeVisible();
   // Net worth went up, so Home celebrates it — once.
-  await expect(page.locator('.net-gain')).toHaveText('£1,500 since the last update');
+  await expect(page.locator('.net-change .delta.celebrate')).toContainText('£1,500');
+  await expect(page.locator('.net-change')).toContainText('since the last update');
   await expect(page.locator('.app-logo.celebrate')).toHaveCount(1);
   // The confetti appears as the count lands, then cleans up after itself.
   await expect(page.locator('canvas.confetti')).toHaveCount(1);
@@ -628,7 +629,7 @@ test('payday update: mistypes are caught, drafts survive a reload, and a check-i
   // Undo puts the headline back too: no stale figure or gain left on screen.
   await expect(page.locator('.net-worth')).toContainText('−£1,800');
   await expect(page.locator('.net-worth')).not.toContainText('−£1,600');
-  await expect(page.locator('.net-gain')).toHaveCount(0);
+  await expect(page.locator('.net-change .delta.celebrate')).toHaveCount(0);
   await page.goto('.#/accounts');
   await expect(page.locator('.account-row', { hasText: 'Barclaycard' })).toContainText('£1,800.00');
 });
@@ -661,14 +662,15 @@ test('the partner who did not do the update sees it too, after syncing', async (
   await expect(card).not.toContainText('updated');
   await expect(card).toContainText('down £400');
   await expect(card.getByRole('button', { name: 'Undo the last update' })).toHaveCount(0);
-  await expect(phoneB.locator('.net-gain')).toHaveText('£400 since the last update');
+  await expect(phoneB.locator('.net-change .delta.celebrate')).toContainText('£400');
+  await expect(phoneB.locator('.net-change')).toContainText('since the last update');
 
   // It survives the app being reopened, without celebrating again, and
   // stays: the payday summary isn't dismissed.
   await phoneB.reload();
   await expect(phoneB.locator('.checkin')).toContainText('Our payday so far');
   await phoneB.waitForTimeout(2500);
-  await expect(phoneB.locator('.net-gain')).toHaveCount(0);
+  await expect(phoneB.locator('.net-change .delta.celebrate')).toHaveCount(0);
   await expect(phoneB.locator('.checkin').getByRole('button', { name: 'Dismiss' })).toHaveCount(0);
 
   await contextA.close();

@@ -36,26 +36,44 @@
 }
 
 .hero {
-  padding: 28px 0 26px;
+  padding: 22px 0 20px;
+}
+
+/* "Net worth £7,900 ↑ £1,350 last 30 days": the direction matters more than
+   the total, so it's one line at heading size rather than a display figure. */
+.net-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 6px;
 }
 
 .hero-label {
-  font-size: var(--fs-footnote);
+  font-size: var(--fs-body);
   font-weight: var(--fw-label);
   color: var(--text-2);
 }
 
 .net-worth {
-  font-size: var(--fs-display);
-  line-height: 1.1;
+  font-size: var(--fs-heading);
   font-weight: var(--fw-bold);
-  letter-spacing: -0.035em;
+  letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
-  margin-top: 4px;
 }
 
 .net-worth.negative {
   color: var(--debt);
+}
+
+.net-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.net-change .delta-note {
+  margin-top: 0;
 }
 
 /* reorderable dashboard cards: each section *is* the card, so collapsing to
