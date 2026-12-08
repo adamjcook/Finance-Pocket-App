@@ -876,3 +876,82 @@ test('the payday summary: every update in the window adds up, then it goes once 
   await expect(verdict).toContainText('Since our payday');
   await expect(verdict).toContainText('card debt down £100');
 });
+
+test('backups: Home asks for one once there is history, saving it clears the ask, and it restores on a new phone', async ({
+  browser,
+}) => {
+  const contextA = await browser.newContext({ acceptDownloads: true });
+  // The share sheet isn't there in a test browser; make sure the download path runs.
+  await contextA.addInitScript(() => {
+    Object.defineProperty(navigator, 'canShare', { value: undefined });
+  });
+  const page = await contextA.newPage();
+  await completeSetup(page, 'Adam', 'Sam');
+  await addAccount(page, 'Barclaycard', 'Credit card', '1800');
+
+  // A brand-new phone isn't nagged straight away.
+  await page.goto('.#/');
+  await expect(page.locator('.net-worth')).toBeVisible();
+  const nudge = page.getByRole('button', { name: /No backup/ });
+  await expect(nudge).toHaveCount(0);
+
+  // Bring in two months of older history from a backup file.
+  const daysAgo = (n: number) => new Date(Date.now() - n * 86400000).toISOString();
+  const stamp = { updatedAt: daysAgo(60), updatedBy: 'old-phone' };
+  const older = {
+    v: 1,
+    deviceId: 'old-phone',
+    sentAt: daysAgo(60),
+    settings: { id: 'settings', partnerAName: 'Adam', partnerBName: 'Sam', currency: 'GBP', debtBaselineMinor: null, ...stamp },
+    accounts: [
+      { id: 'sv-old', name: 'Marcus Saver', institution: 'Marcus', kind: 'savings', owner: 'joint', archived: false, createdAt: daysAgo(60), ...stamp },
+    ],
+    aliases: [],
+    snapshots: [
+      { id: 'snap-old', accountId: 'sv-old', balance: 2500_00, at: daysAgo(60), deviceId: 'old-phone', createdAt: daysAgo(60) },
+    ],
+    voids: [],
+  };
+  await page.goto('.#/settings');
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'older.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(older)),
+  });
+  await expect(page.getByText('Imported 1 balance update and 1 account change.')).toBeVisible();
+
+  // Now Home suggests saving one, and one tap does it.
+  await page.goto('.#/');
+  await expect(nudge).toHaveText(/No backup saved from this phone yet\s*Save one/);
+  const [download] = await Promise.all([page.waitForEvent('download'), nudge.click()]);
+  expect(download.suggestedFilename()).toMatch(/^finpair-backup-\d{4}-\d{2}-\d{2}\.json$/);
+  await expect(nudge).toHaveCount(0);
+  const saved = JSON.parse(await (await download.createReadStream()).toArray().then((c) => Buffer.concat(c).toString()));
+  expect(saved.accounts.map((a: { name: string }) => a.name).sort()).toEqual(['Barclaycard', 'Marcus Saver']);
+
+  // Settings says when, and it's remembered after a reload.
+  await page.goto('.#/settings');
+  await page.reload();
+  await expect(page.locator('.group-footer', { hasText: 'This phone last saved one on' })).toBeVisible();
+  await page.goto('.#/');
+  await expect(page.locator('.net-worth')).toBeVisible();
+  await expect(nudge).toHaveCount(0);
+
+  // The saved file restores everything on a new phone.
+  const contextB = await browser.newContext();
+  const phoneB = await contextB.newPage();
+  await completeSetup(phoneB, 'Adam', 'Sam');
+  await phoneB.goto('.#/settings');
+  await phoneB.locator('input[type=file]').setInputFiles({
+    name: download.suggestedFilename(),
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(saved)),
+  });
+  await expect(phoneB.getByText(/^Imported 2 balance updates/)).toBeVisible();
+  await phoneB.goto('.#/accounts');
+  await expect(phoneB.locator('.account-row', { hasText: 'Barclaycard' })).toContainText('£1,800.00');
+  await expect(phoneB.locator('.account-row', { hasText: 'Marcus Saver' })).toContainText('£2,500.00');
+
+  await contextA.close();
+  await contextB.close();
+});
