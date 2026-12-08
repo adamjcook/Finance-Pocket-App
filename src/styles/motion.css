@@ -1,6 +1,6 @@
 /* ---- net-worth celebration ---------------------------------------------------
    After an update that leaves the two of you better off: net worth counts up
-   (CountUp in Dashboard.tsx, 150–1050ms), then as it lands the gain appears
+   (components/CountUp.tsx, 150–1050ms), then as it lands the gain appears
    beside it and the header mark does the launch splash's gesture in small —
    circles draw together, the shared lens brightens. The check-in card rises
    in first and its milestone ticks pop one after another. Plays once. */
