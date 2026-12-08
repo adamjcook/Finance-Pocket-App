@@ -1,0 +1,382 @@
+/* ---- Home: Held apart (pensions, Junior ISAs) -------------------------------- */
+
+/* One row per account: name and kind (with its change), the figure, and a
+   way into the Held apart page. Compact so another child's ISA adds a line,
+   not a card. */
+.held-rows {
+  padding-top: 4px;
+  padding-bottom: 6px;
+}
+
+.held-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  margin: 0 -8px;
+  padding: 8px 4px 8px 8px;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.held-row + .held-row {
+  border-top: 1px solid var(--separator);
+  border-radius: 0;
+}
+
+.held-row:active {
+  background: var(--surface-2);
+}
+
+.held-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.held-row-name {
+  font-weight: var(--fw-label);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.held-row-sub {
+  font-size: var(--fs-footnote);
+  color: var(--text-2);
+}
+
+.held-row-figure {
+  font-size: var(--fs-heading);
+  font-weight: var(--fw-strong);
+}
+
+.held-section {
+  scroll-margin-top: 16px;
+}
+
+.held-section.focused {
+  box-shadow: 0 0 0 2px var(--brand-fg);
+}
+
+.held-goal {
+  margin-top: 16px;
+}
+
+.held-edit {
+  margin: 10px 0 -6px -14px;
+}
+
+/* ---- Home: check-in, payday and empty cards --------------------------------- */
+
+.home-card {
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--card-shadow);
+  padding: 16px 18px 18px;
+  margin-bottom: 12px;
+}
+
+/* Home's one line of news: quieter than a card, but still its own moment. */
+.home-card.news {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 10px 14px 18px;
+}
+
+.home-card.news p {
+  flex: 1;
+  padding-top: 5px;
+  font-weight: var(--fw-label);
+  text-wrap: pretty;
+}
+
+.home-card.news .btn-icon {
+  min-height: 32px;
+  width: 32px;
+  flex: none;
+}
+
+/* A card straight under the header gets room to breathe from the logo row,
+   matching the gap the net-worth figure has when no card is showing. */
+.dash-top + .home-card,
+.dash-top + .home-card.news {
+  margin-top: 18px;
+}
+
+/* The end of the payday update: tinted with the growth colour so it reads as
+   good news at a glance, in either theme. */
+.home-card.checkin {
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.home-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.home-card-head h2 {
+  font-size: var(--fs-heading);
+  font-weight: var(--fw-strong);
+  letter-spacing: -0.012em;
+  padding-top: 2px;
+}
+
+.home-card-head .btn-icon {
+  min-height: 32px;
+  width: 32px;
+  margin: -4px -8px 0 0;
+}
+
+/* Payday's own mark, shared by the payday card and the summary it becomes,
+   so it reads apart from the news line. Green on the payday card (it's an
+   action waiting); teal on the summary, like the rest of its good news. */
+.payday-mark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 11px;
+  color: var(--brand-fg);
+  background: color-mix(in srgb, var(--brand) 22%, var(--surface));
+}
+
+.home-card.checkin .payday-mark {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+}
+
+.home-card-head .grow {
+  min-width: 0;
+}
+
+.payday-line {
+  margin-top: 2px;
+  font-size: var(--fs-footnote);
+  color: var(--text-2);
+}
+
+.payday-line strong {
+  color: var(--text);
+  font-weight: var(--fw-label);
+}
+
+.home-card-head + .checkin-lines,
+.home-card-head + .home-card-text {
+  margin-top: 14px;
+}
+
+.home-card-text {
+  color: var(--text-2);
+  font-size: var(--fs-footnote);
+  margin: 4px 0 12px;
+}
+
+.home-card .btn-big {
+  gap: 8px;
+}
+
+.checkin-lines {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.checkin-lines li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.checkin-lines strong {
+  font-weight: var(--fw-strong);
+}
+
+.milestones {
+  list-style: none;
+  padding: 0;
+  margin-top: 14px;
+  display: grid;
+  gap: 8px;
+}
+
+.milestones li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: var(--fw-label);
+}
+
+.milestone-mark {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  flex: none;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.checkin-perspective {
+  margin-top: 12px;
+  color: var(--text-2);
+  font-size: var(--fs-footnote);
+  text-wrap: pretty;
+}
+
+/* While payday is still on, "Add more balances" sits beside Undo on one
+   centred line. Undo alone keeps its words in line with the card's text. */
+.checkin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 16px;
+}
+
+/* A little tighter side by side, so both fit on one line on a phone. */
+.checkin-actions .btn-sm {
+  padding: 0 12px;
+}
+
+.checkin-actions .btn-quiet {
+  padding: 0 10px;
+}
+
+.checkin-actions.undo-only {
+  margin: 12px 0 -6px -10px;
+}
+
+/* Whether the two phones agree: quiet when they do, a way to fix it when not. */
+.sync-line {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  min-height: 32px;
+  font-size: var(--fs-footnote);
+  color: var(--text-2);
+  text-decoration: none;
+}
+
+/* The backup nudge reads like the sync line above it, on a line of its own. */
+button.sync-line {
+  display: flex;
+  justify-content: flex-start;
+  min-height: 32px;
+  padding: 0;
+  margin-top: 0;
+  background: none;
+  font-size: var(--fs-footnote);
+  font-weight: inherit;
+  letter-spacing: inherit;
+  color: var(--text-2);
+  border-radius: 0;
+  text-align: left;
+}
+
+button.sync-line:active:not(:disabled) {
+  background: none;
+}
+
+.sync-line.agreed .icon {
+  color: var(--accent);
+}
+
+.sync-line-action {
+  color: var(--text);
+  font-weight: var(--fw-strong);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* "Since payday, 31 Oct: card debt down £450 · savings up £650": the
+   month's answer on the first screen every day, quietly. */
+.month-verdict {
+  margin-top: 8px;
+  font-size: var(--fs-footnote);
+  color: var(--text-2);
+  text-wrap: pretty;
+}
+
+.month-verdict strong {
+  font-weight: var(--fw-strong);
+  color: var(--text);
+}
+
+.month-verdict strong.positive {
+  color: var(--accent);
+}
+
+.hero-note {
+  margin-top: 6px;
+  font-size: var(--fs-footnote);
+  color: var(--text-3);
+}
+
+/* A debt total's 30-day move; up is stated plainly, not in alarm colours. */
+.debt-change {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.debt-change .delta-note {
+  margin-top: 0;
+}
+
+.delta-flat {
+  color: var(--text-2);
+  background: var(--surface-2);
+}
+
+.payoffs {
+  /* a card's own pay-off goals, under its chart */
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--separator);
+}
+
+.done-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: var(--fw-label);
+}
+
+.reorder-controls {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.reorder-controls .drag-handle:disabled {
+  opacity: 0.35;
+}
+
+.reorder-toggle {
+  display: flex;
+  margin: 8px auto 0;
+}
+
+/* The debt card's finish line, at the pace of the last three months. */
+.forecast-note {
+  margin-top: 12px;
+  font-size: var(--fs-footnote);
+  color: var(--text-2);
+}
+
+.forecast-note strong {
+  color: var(--text);
+  font-weight: var(--fw-strong);
+}

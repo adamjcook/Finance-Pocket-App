@@ -1,15 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { useApp, patchDevice } from '../model/store';
 import {
-  effectiveSnapshots,
   debtProgress,
   changeSince,
   formatDay,
   growthProgress,
   lastManualUpdate,
   loanProgress,
-  monthlyToTarget,
-  dueWithinMonth,
   toDay,
   todayISO,
 } from '../logic/progress';
@@ -23,12 +20,13 @@ import { heldAccounts, HeldRows } from './Held';
 import { whenSplashGone } from './components/Splash';
 import { LogoMark } from './components/LogoMark';
 import { Confetti } from './components/Confetti';
+import { CountUp } from './components/CountUp';
 import { navigate } from '../router';
-import { CheckInCard, NewsLine, PaydayCard, SyncLine } from './components/HomeCards';
-import { GROWTH_KINDS, OWED_KINDS, POT_KINDS, type DashboardSectionKey } from '../model/types';
+import { BackupLine, CheckInCard, NewsLine, PaydayCard, SyncLine } from './components/HomeCards';
+import { DebtCard, LoansCard, SavingsCard } from './components/HomeSections';
+import { useCardReorder } from './useCardReorder';
+import type { DashboardSectionKey, DeviceState, SyncedState } from '../model/types';
 import { latestBalances } from '../model/repo';
-import { Chart } from './components/Chart';
-import { ProgressRing } from './components/ProgressRing';
 import { Icon } from './components/Icon';
 import { APP_NAME } from '../appName';
 
@@ -39,45 +37,13 @@ const SECTION_META: Record<DashboardSectionKey, { heading: string }> = {
   held: { heading: 'Held apart · not in net worth' },
 };
 
-interface Drag {
-  key: DashboardSectionKey;
-  startClientY: number;
-  startIndex: number; // index of `key` within `visibleBase`
-  visibleBase: DashboardSectionKey[]; // frozen for the whole drag — see note below
-  // Collapsed rows are (near enough) uniform height, so the target slot is
-  // just offset / rowHeight — recomputed fresh from the total drag distance
-  // on every move, never accumulated, so there's nothing to drift or desync.
-  rowHeight: number;
-  lastOffset: number;
-}
-
-function moveItem<T>(arr: T[], from: number, to: number): T[] {
-  const next = [...arr];
-  const [item] = next.splice(from, 1);
-  next.splice(to, 0, item);
-  return next;
-}
-
-/** Re-insert keys hidden during the drag (e.g. 'loans' with no accounts) at their original slot. */
-function mergeVisibleOrder(
-  fullOrder: DashboardSectionKey[],
-  visibleBase: DashboardSectionKey[],
-  reorderedVisible: DashboardSectionKey[],
-): DashboardSectionKey[] {
-  let i = 0;
-  return fullOrder.map((k) => (visibleBase.includes(k) ? reorderedVisible[i++] : k));
-}
-
+/** Home. Waits for the stored data, then shows it. */
 export function Dashboard() {
   const app = useApp();
-  const drag = useRef<Drag | null>(null);
-  const sectionRefs = useRef(new Map<DashboardSectionKey, HTMLDivElement>());
-  const [dragKey, setDragKey] = useState<DashboardSectionKey | null>(null);
-  const [dragOffset, setDragOffset] = useState(0);
-  // Reordering lives behind "Reorder cards" so the grips aren't on every card
-  // all the time; it's done once in a while, not every visit.
-  const [editing, setEditing] = useState(false);
+  return app ? <Home state={app.state} device={app.device} /> : null;
+}
 
+function Home({ state, device }: { state: SyncedState; device: DeviceState }) {
   // The month's payday summary, from the shared history, so both phones show
   // the same one (see logic/payday.ts). Each save during it still gets its
   // own moment: the latest update's change, celebrated once per phone, which
@@ -86,15 +52,15 @@ export function Dashboard() {
   const [celebrating, setCelebrating] = useState(false);
   const [confetti, setConfetti] = useState(false);
   const day0 = toDay(todayISO());
-  const summary = app ? paydaySummary(app.state, new Date()) : null;
-  const batch = app ? latestUpdateBatch(app.state) : null;
-  const memo = app && batch && app.device.checkIn?.key === batch.key ? app.device.checkIn : null;
-  const mine = !!app && !!batch && batch.deviceId === app.device.deviceId;
-  const counted = !!summary && !!batch && batch.ids.some((id) => summary.updateIds.includes(id));
-  const checkIn = app && counted && summary!.status === 'open' ? checkInFor(app.state, batch!, day0) : null;
+  const summary = paydaySummary(state, new Date());
+  const batch = latestUpdateBatch(state);
+  const memo = batch && device.checkIn?.key === batch.key ? device.checkIn : null;
+  const mine = !!batch && batch.deviceId === device.deviceId;
+  const counted = !!batch && batch.ids.some((id) => summary.updateIds.includes(id));
+  const checkIn = counted && summary.status === 'open' ? checkInFor(state, batch!, day0) : null;
   // Undoing the payday's only update: say so, with a way to do it again.
   const undone =
-    !!batch && batch.voided && mine && summary?.status === 'waiting' && localDay(batch.at) >= summary.window.opens && !memo?.dismissed;
+    !!batch && batch.voided && mine && summary.status === 'waiting' && localDay(batch.at) >= summary.window.opens && !memo?.dismissed;
   const shouldCelebrate = !!checkIn && checkIn.netChange > 0 && !memo?.celebrated;
 
   // A better-off update plays its moment once per phone: on the saving phone
@@ -121,18 +87,6 @@ export function Dashboard() {
     if (batch) void patchDevice({ checkIn: { key: batch.key, celebrated: memo?.celebrated ?? true, dismissed: true } });
   };
 
-  // All cards collapse to their heading row for the duration of any drag —
-  // measure that row's real height once it's rendered, rather than assuming
-  // a hard-coded pixel value that could drift from the actual CSS.
-  useLayoutEffect(() => {
-    const d = drag.current;
-    if (!d || d.key !== dragKey) return;
-    const el = sectionRefs.current.get(dragKey);
-    if (el) d.rowHeight = el.getBoundingClientRect().height;
-  }, [dragKey]);
-
-  if (!app) return null;
-  const { state, device } = app;
   const { settings } = state;
   const currency = settings.currency;
   const today = toDay(todayISO());
@@ -145,44 +99,9 @@ export function Dashboard() {
     loans.series.length > 0 && state.accounts.some((a) => a.kind === 'loan' && !a.archived);
   const netWorth = growth.current - debt.current - loans.current;
 
-  // Per-account goals (set on each account's form): savings pots have a target
-  // to save up to; cards and loans have a date to pay them off by.
-  const balances = latestBalances(state);
-  const pots = state.accounts
-    .filter((a) => !a.archived && POT_KINDS.includes(a.kind) && (a.goalMinor ?? 0) > 0)
-    .map((a) => {
-      const current = balances.get(a.id)?.balance ?? 0;
-      const goal = a.goalMinor!;
-      return {
-        account: a,
-        current,
-        goal,
-        pct: Math.max(0, Math.min(100, (current / goal) * 100)),
-        monthly: monthlyToTarget(current, goal, 'up', a.goalDate ?? null, today),
-      };
-    })
-    .sort((x, y) => y.pct - x.pct);
-  const effective = effectiveSnapshots(state.snapshots, state.voids);
-  const payoffs = state.accounts
-    .filter((a) => !a.archived && OWED_KINDS.includes(a.kind) && a.goalDate)
-    .map((a) => {
-      const current = balances.get(a.id)?.balance ?? 0;
-      // Progress is measured from the most this account has owed.
-      const peak = effective.reduce((m, s) => (s.accountId === a.id ? Math.max(m, s.balance) : m), current);
-      return {
-        account: a,
-        current,
-        peak,
-        pct: peak > 0 ? Math.max(0, Math.min(100, ((peak - current) / peak) * 100)) : 100,
-        monthly: monthlyToTarget(current, 0, 'down', a.goalDate, today),
-      };
-    })
-    .sort((x, y) => x.account.goalDate!.localeCompare(y.account.goalDate!));
-  // Savings pots' goals sit in the savings card; pay-off goals in the debt and
-  // loan cards; pension and Junior ISA goals on the Held apart page.
-  const savingsPots = pots.filter((p) => GROWTH_KINDS.includes(p.account.kind));
   // Pensions and Junior ISAs: one compact card of rows, never in net worth.
   const showHeld = heldAccounts(state).length > 0;
+
   // Each held account's move in the check-in's update, so its row agrees with
   // the card above (balances just after the update vs just before it).
   const heldNow = new Map<string, number>();
@@ -195,28 +114,6 @@ export function Dashboard() {
       heldBefore.set(id, snap.balance);
     }
   }
-  const headingFor = (key: DashboardSectionKey) => SECTION_META[key].heading;
-
-  // Trading 212 link: the linked account's move on its latest day, and its
-  // overall gain from the Worker's latest reading.
-  const t212Link = settings.t212;
-  const t212Account = t212Link ? state.accounts.find((a) => a.id === t212Link.accountId && !a.archived) : undefined;
-  let t212Day: { day: string; change: number } | null = null;
-  if (t212Account) {
-    const byDay = new Map<string, number>();
-    for (const s of effectiveSnapshots(state.snapshots, state.voids)) {
-      if (s.accountId === t212Account.id) byDay.set(toDay(s.at), s.balance);
-    }
-    const days = [...byDay.keys()].sort();
-    if (days.length >= 2) {
-      const [prev, last] = days.slice(-2);
-      t212Day = { day: last, change: byDay.get(last)! - byDay.get(prev)! };
-    }
-  }
-  const t212Latest = t212Account ? device.t212?.latest : null;
-  const signed = (minor: number) => `${minor >= 0 ? '+' : '−'}${formatMoneyWhole(Math.abs(minor), currency)}`;
-
-  const reordering = dragKey !== null || editing;
   const names = `${settings.partnerAName} & ${settings.partnerBName}`;
   const changeWindow = checkIn ? 'since the last update' : 'last 30 days';
   // For a check-in that went the wrong way: one line of what's still true.
@@ -233,11 +130,11 @@ export function Dashboard() {
   const forecast = debt.current > 0 ? cardForecast(state, today) : null;
   const teaser = storyTeaser(ourStory(state, today));
   const lastUpdate = lastManualUpdate(state);
-  const paydayDue = hasAccounts && summary!.status === 'waiting' && !undone;
-  const paydayOpen = !!summary?.checkIn && summary.status === 'open';
+  const paydayDue = hasAccounts && summary.status === 'waiting' && !undone;
+  const paydayOpen = !!summary.checkIn && summary.status === 'open';
   // What's moved since the payday summary closed, for mid-month glances. Not
   // shown while payday is still happening: the summary is telling that story.
-  const since = summary!.closes;
+  const since = summary.closes;
   const verdictParts = [
     { label: 'card debt', change: changeSince(debt.series, debt.current, since), goodWhen: 'down' },
     { label: 'loans', change: changeSince(loans.series, loans.current, since), goodWhen: 'down' },
@@ -245,167 +142,16 @@ export function Dashboard() {
   ]
     .filter((m) => m.change !== 0)
     .map((m) => ({ ...m, good: m.goodWhen === 'down' ? m.change < 0 : m.change > 0 }));
-  const monthVerdict = summary!.status === 'closed' && verdictParts.length > 0 ? verdictParts : null;
-  const baseVisible = device.dashboardOrder.filter(
+  const monthVerdict = summary.status === 'closed' && verdictParts.length > 0 ? verdictParts : null;
+  const visible = device.dashboardOrder.filter(
     (k) =>
       (k !== 'loans' || showLoans) &&
       (k !== 'held' || showHeld),
   );
-  // The rendered order stays fixed at the pre-drag order for the whole drag:
-  // Chromium silently releases pointer capture when the captured element is
-  // moved in the DOM (which is exactly what reordering a keyed list node
-  // does), so actually reordering mid-drag would drop tracking the moment a
-  // card crossed a neighbour. The new position is only committed — and the
-  // DOM only reordered — once, on release, after capture has already ended.
-  const visible = baseVisible;
+  const { editing, setEditing, dragKey, dragOffset, reordering, startDrag, continueDrag, endDrag, moveBy, shiftFor, setRef } =
+    useCardReorder(device.dashboardOrder, visible);
 
-  const targetIndexFor = (d: Drag, offset: number): number =>
-    d.rowHeight
-      ? Math.min(d.visibleBase.length - 1, Math.max(0, d.startIndex + Math.round(offset / d.rowHeight)))
-      : d.startIndex;
-
-  const startDrag = (key: DashboardSectionKey, e: PointerEvent) => {
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    drag.current = {
-      key,
-      startClientY: e.clientY,
-      startIndex: baseVisible.indexOf(key),
-      visibleBase: baseVisible,
-      rowHeight: 0, // set by the layout effect just after every card collapses
-      lastOffset: 0,
-    };
-    setDragKey(key);
-    setDragOffset(0);
-  };
-
-  const continueDrag = (e: PointerEvent) => {
-    const d = drag.current;
-    if (!d) return;
-    const offset = e.clientY - d.startClientY;
-    d.lastOffset = offset;
-    setDragOffset(offset);
-  };
-
-  // Keyboard and screen-reader alternative to dragging, in Reorder mode.
-  const moveBy = (key: DashboardSectionKey, by: -1 | 1) => {
-    const from = baseVisible.indexOf(key);
-    const to = from + by;
-    if (to < 0 || to >= baseVisible.length) return;
-    void patchDevice({ dashboardOrder: mergeVisibleOrder(device.dashboardOrder, baseVisible, moveItem(baseVisible, from, to)) });
-  };
-
-  const endDrag = () => {
-    const d = drag.current;
-    if (!d) return;
-    const targetIndex = targetIndexFor(d, d.lastOffset);
-    const reorderedVisible = moveItem(d.visibleBase, d.startIndex, targetIndex);
-    drag.current = null;
-    setDragKey(null);
-    setDragOffset(0);
-    void patchDevice({ dashboardOrder: mergeVisibleOrder(device.dashboardOrder, d.visibleBase, reorderedVisible) });
-  };
-
-  // Non-dragged sections shift by one row to preview the gap the dragged
-  // card would land in — a CSS transform only, never a real DOM move.
-  const shiftFor = (key: DashboardSectionKey): number => {
-    const d = drag.current;
-    if (!d || key === d.key || !d.rowHeight) return 0;
-    const targetIndex = targetIndexFor(d, dragOffset);
-    const otherIndex = d.visibleBase.indexOf(key);
-    if (d.startIndex < targetIndex && otherIndex > d.startIndex && otherIndex <= targetIndex) {
-      return -d.rowHeight;
-    }
-    if (d.startIndex > targetIndex && otherIndex >= targetIndex && otherIndex < d.startIndex) {
-      return d.rowHeight;
-    }
-    return 0;
-  };
-
-  // Each card's or loan's own pay-off goal, shown inside its card rather
-  // than repeated in a separate Goals card.
-  const payoffList = (kind: 'credit_card' | 'loan') => {
-    const list = payoffs.filter((p) => p.account.kind === kind);
-    if (list.length === 0) return null;
-    return (
-      <div class="pots payoffs">
-        {list.map((p) => (
-            <div class="pot" key={p.account.id}>
-              <div class="pot-head">
-                <span class="pot-name">{p.account.name}</span>
-                <span class="pot-figures num">
-                  <strong>{formatMoneyWhole(p.current, currency)}</strong> left
-                </span>
-              </div>
-              <div class="goal-bar" role="img" aria-label={`${p.account.name}: ${p.pct.toFixed(0)}% paid off`}>
-                <span style={`width:${p.pct}%`} />
-              </div>
-              <div class="pot-note">
-                {p.current <= 0 ? (
-                  <span class="positive done-note">
-                    <Icon name="check" size={14} /> Paid off, well done
-                  </span>
-                ) : p.monthly !== null && dueWithinMonth(today, p.account.goalDate!) ? (
-                  <>Pay off by {formatDay(p.account.goalDate!)}, this month</>
-                ) : p.monthly !== null ? (
-                  <>
-                    Pay off by {formatDay(p.account.goalDate!)} · about{' '}
-                    <strong class="num">{formatMoneyWhole(p.monthly, currency)}/month</strong>
-                  </>
-                ) : (
-                  <>The pay-off date ({formatDay(p.account.goalDate!)}) has been and gone. Set a new one on the account when you’re ready</>
-                )}
-              </div>
-            </div>
-          ))}
-      </div>
-    );
-  };
-
-  // Savings-style goals ("£X of £Y"), for whichever pots belong in a card.
-  // `label` replaces the account's name, e.g. "Goal" when the card's heading
-  // already is that name.
-  const potList = (list: typeof pots, label?: string) =>
-    list.length === 0 ? null : (
-      <>
-        {list.map((p) => (
-            <div class="pot" key={p.account.id}>
-              <div class="pot-head">
-                <span class="pot-name">{label ?? p.account.name}</span>
-                <span class="pot-figures num">
-                  <strong>{formatMoneyWhole(p.current, currency)}</strong> of {formatMoneyWhole(p.goal, currency)}
-                </span>
-              </div>
-              <div class="goal-bar" role="img" aria-label={`${p.account.name}: ${p.pct.toFixed(0)}% of goal`}>
-                <span style={`width:${p.pct}%`} />
-              </div>
-              <div class="pot-note">
-                {p.current >= p.goal ? (
-                  <span class="positive done-note">
-                    <Icon name="check" size={14} /> Goal reached, well done
-                  </span>
-                ) : (
-                  <>
-                    {formatMoneyWhole(p.goal - p.current, currency)} to go
-                    {p.account.goalDate &&
-                      (p.monthly !== null && dueWithinMonth(today, p.account.goalDate) ? (
-                        <> · due by {formatDay(p.account.goalDate)}</>
-                      ) : p.monthly !== null ? (
-                        <>
-                          {' '}
-                          · about <strong class="num">{formatMoneyWhole(p.monthly, currency)}/month</strong> to
-                          reach it by {formatDay(p.account.goalDate)}
-                        </>
-                      ) : (
-                        <> · the goal date ({formatDay(p.account.goalDate)}) has been and gone</>
-                      ))}
-                  </>
-                )}
-              </div>
-            </div>
-          ))}
-      </>
-    );
-
+  const cardProps = { state, today, checkIn, window: changeWindow };
   const sectionBody = (key: DashboardSectionKey) => {
     if (key === 'held') {
       return (
@@ -417,100 +163,9 @@ export function Dashboard() {
         />
       );
     }
-    if (key === 'debt') {
-      return (
-        <div class="dash-body">
-          {debt.baseline > 0 ? (
-            <>
-              <div class="debt-hero">
-                <ProgressRing pct={debt.pct} />
-                <div class="grow">
-                  <div class="big-number">{formatMoneyWhole(debt.current, currency)}</div>
-                  <div class="figure-caption">left to clear</div>
-                  <Change change={checkIn ? checkIn.cardChange : debt.delta30} goodWhen="down" window={changeWindow} currency={currency} />
-                </div>
-              </div>
-              <Chart series={debt.series} currency={currency} color="var(--debt)" />
-              {forecast && (
-                <p class="forecast-note">
-                  At this pace, the cards are clear by <strong>{monthName(forecast)}</strong>
-                </p>
-              )}
-              {payoffList('credit_card')}
-            </>
-          ) : (
-            <p class="empty-note">
-              No credit-card accounts yet. Add your cards and their balances to start tracking the
-              payoff together.
-            </p>
-          )}
-        </div>
-      );
-    }
-    if (key === 'loans') {
-      return (
-        <div class="dash-body">
-          <div class="debt-hero">
-            <ProgressRing pct={loans.pct} />
-            <div class="grow">
-              <div class="big-number">{formatMoneyWhole(loans.current, currency)}</div>
-              <div class="figure-caption">still owed on loans</div>
-              <Change change={checkIn ? checkIn.loanChange : loans.delta30} goodWhen="down" window={changeWindow} currency={currency} />
-            </div>
-          </div>
-          {loans.series.length > 1 && (
-            <Chart series={loans.series} currency={currency} color="var(--debt)" />
-          )}
-          {payoffList('loan')}
-        </div>
-      );
-    }
-    return (
-      <div class="dash-body">
-        {growth.series.length > 0 ? (
-          <>
-            <div class="figure-row">
-              <div class="grow">
-                <div class="big-number">{formatMoneyWhole(growth.current, currency)}</div>
-                <div class="figure-caption">saved and invested between you</div>
-              </div>
-              <Change
-                change={checkIn ? checkIn.savingsChange : growth.delta30}
-                goodWhen="up"
-                window={changeWindow}
-                currency={currency}
-                stacked
-              />
-            </div>
-            {t212Account && (t212Day || t212Latest) && (
-              <div class="mini-stats">
-                <span class="mini-label">{t212Account.name}</span>
-                {t212Day && (
-                  <span>
-                    <strong class={t212Day.change >= 0 ? 'positive' : 'owed'}>{signed(t212Day.change)}</strong>{' '}
-                    {t212Day.day === today ? 'today' : `on ${formatDay(t212Day.day)}`}
-                  </span>
-                )}
-                {t212Latest && t212Latest.costMinor > 0 && (
-                  <span>
-                    <strong class={t212Latest.unrealisedMinor >= 0 ? 'positive' : 'owed'}>
-                      {signed(t212Latest.unrealisedMinor)} (
-                      {((t212Latest.unrealisedMinor / t212Latest.costMinor) * 100).toFixed(1)}%)
-                    </strong>{' '}
-                    overall
-                  </span>
-                )}
-              </div>
-            )}
-            <Chart series={growth.series} currency={currency} color="var(--accent)" />
-            {/* Savings goals live here, with the money they're saved from. */}
-            {savingsPots.length > 0 && <div class="pots payoffs">{potList(savingsPots)}</div>}
-          </>
-        ) : (
-          <p class="empty-note">No savings or investments yet. Add a pot from Accounts and watch it grow here.</p>
-        )}
-      </div>
-    );
+    if (key === 'debt') return <DebtCard {...cardProps} progress={debt} forecast={forecast} />;
+    if (key === 'loans') return <LoansCard {...cardProps} progress={loans} />;
+    return <SavingsCard {...cardProps} device={device} progress={growth} />;
   };
 
   return (
@@ -527,9 +182,9 @@ export function Dashboard() {
           has closed, the "Since our payday" line takes over. */}
       {paydayOpen ? (
         <CheckInCard
-          checkIn={summary!.checkIn!}
+          checkIn={summary.checkIn!}
           names={names}
-          payday={{ label: 'Our payday so far', days: dayRange(summary!.window.opens, summary!.closes) }}
+          payday={{ label: 'Our payday so far', days: dayRange(summary.window.opens, summary.closes) }}
           open
           perspective={perspective}
           currency={currency}
@@ -539,9 +194,9 @@ export function Dashboard() {
       ) : undone ? (
         <CheckInCard checkIn={null} names={names} payday={null} currency={currency} perspective={null} onDismiss={dismissCheckIn} />
       ) : (
-        paydayDue && <PaydayCard window={summary!.window} today={localDay(new Date())} lastUpdate={lastUpdate}
+        paydayDue && <PaydayCard window={summary.window} today={localDay(new Date())} lastUpdate={lastUpdate}
             names={names}
-            days={dayRange(summary!.window.opens, summary!.closes)}
+            days={dayRange(summary.window.opens, summary.closes)}
           />
       )}
       <NewsLine state={state} device={device} today={today} besideSummary={paydayOpen} />
@@ -584,6 +239,7 @@ export function Dashboard() {
         )}
         {lastUpdate && <div class="hero-note">Balances as of {formatDay(lastUpdate)}</div>}
         {hasAccounts && <SyncLine state={state} device={device} />}
+        {hasAccounts && <BackupLine state={state} device={device} today={today} />}
       </section>
 
       {!hasAccounts && (
@@ -601,16 +257,13 @@ export function Dashboard() {
       )}
 
       {visible.map((key) => {
-        const meta = { heading: headingFor(key) };
+        const meta = { heading: SECTION_META[key].heading };
         const dragging = dragKey === key;
         const shift = dragging ? 0 : shiftFor(key);
         return (
           <div
             key={key}
-            ref={(el) => {
-              if (el) sectionRefs.current.set(key, el);
-              else sectionRefs.current.delete(key);
-            }}
+            ref={setRef(key)}
             class={`dash-section ${dragging ? 'dragging' : ''} ${shift ? 'shifting' : ''}`}
             style={
               dragging
@@ -628,7 +281,7 @@ export function Dashboard() {
                     type="button"
                     class="drag-handle"
                     aria-label={`Move ${meta.heading} up`}
-                    disabled={baseVisible.indexOf(key) === 0}
+                    disabled={visible.indexOf(key) === 0}
                     onClick={() => moveBy(key, -1)}
                   >
                     <Icon name="up" size={16} />
@@ -637,7 +290,7 @@ export function Dashboard() {
                     type="button"
                     class="drag-handle"
                     aria-label={`Move ${meta.heading} down`}
-                    disabled={baseVisible.indexOf(key) === baseVisible.length - 1}
+                    disabled={visible.indexOf(key) === visible.length - 1}
                     onClick={() => moveBy(key, 1)}
                   >
                     <Icon name="down" size={16} />
@@ -685,82 +338,3 @@ export function Dashboard() {
   );
 }
 
-const monthName = (ym: string) =>
-  new Date(ym + '-01T00:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-
-/**
- * A total's recent move. Teal only for good news (debt down, savings up);
- * a move the wrong way is stated plainly in neutral grey, never dressed up.
- * The window is "since the last update" while a check-in is showing, so the
- * cards can't contradict the card above them; otherwise the last 30 days.
- */
-function Change({
-  change,
-  goodWhen,
-  window,
-  currency,
-  stacked = false,
-}: {
-  change: number;
-  goodWhen: 'up' | 'down';
-  window: string;
-  currency: string;
-  /** Pill above its note (beside a figure) rather than in a row with it. */
-  stacked?: boolean;
-}) {
-  if (change === 0) return null;
-  const up = change > 0;
-  const good = goodWhen === 'up' ? up : !up;
-  const pill = (
-    <span class={`delta ${good ? 'delta-up' : 'delta-flat'}`}>
-      <Icon name={up ? 'up' : 'down'} />
-      <span class="visually-hidden">{up ? 'up ' : 'down '}</span>
-      {formatMoneyWhole(Math.abs(change), currency)}
-    </span>
-  );
-  return stacked ? (
-    <div>
-      {pill}
-      <div class="delta-note">{window}</div>
-    </div>
-  ) : (
-    <div class="debt-change">
-      {pill}
-      <span class="delta-note">{window}</span>
-    </div>
-  );
-}
-
-/**
- * Net worth rolling from where it was to where it is now. Decelerates into
- * the new figure; with reduced motion it simply shows the new figure.
- */
-function CountUp({ from, to, currency }: { from: number; to: number; currency: string }) {
-  const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const [value, setValue] = useState(reduce ? to : from);
-  const [done, setDone] = useState(reduce);
-  useEffect(() => {
-    if (reduce) return;
-    const delay = 150;
-    const duration = 900;
-    let raf = 0;
-    const start = performance.now() + delay;
-    const tick = (now: number) => {
-      const t = Math.min(1, Math.max(0, (now - start) / duration));
-      const eased = t === 1 ? 1 : 1 - Math.pow(2, -10 * t); // ease-out expo
-      setValue(Math.round(from + (to - from) * eased));
-      if (t < 1) raf = requestAnimationFrame(tick);
-      else setDone(true);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, []);
-  return (
-    <>
-      {/* Screen readers get the final figure, not every frame of the count. */}
-      {/* Once landed it always shows the live figure, so nothing can go stale. */}
-      <span aria-hidden="true">{formatMoneyWhole(done ? to : value, currency)}</span>
-      <span class="visually-hidden">{formatMoneyWhole(to, currency)}</span>
-    </>
-  );
-}

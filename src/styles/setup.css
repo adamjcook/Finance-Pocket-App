@@ -1,0 +1,70 @@
+/* ---- setup / welcome ---------------------------------------------------------- */
+
+.welcome {
+  min-height: calc(100dvh - 60px);
+  display: flex;
+  flex-direction: column;
+}
+
+.welcome-hero {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 40px 0 32px;
+}
+
+.welcome-logo {
+  width: 72px;
+  height: 72px;
+  border-radius: 22.66%; /* the icon's own corner (rx 116/512), so the splash lands cleanly */
+  margin-bottom: 26px;
+  box-shadow: var(--overlay-shadow);
+}
+
+.welcome-hero h1 {
+  font-size: var(--fs-display);
+  letter-spacing: -0.035em;
+  margin-bottom: 10px;
+}
+
+.welcome-hero .lede {
+  font-size: var(--fs-lead);
+  max-width: 34ch;
+}
+
+.quote {
+  margin-top: 26px;
+  padding-left: 14px;
+  border-left: 2px solid var(--surface-3);
+  color: var(--text-3);
+  font-size: var(--fs-subhead);
+  line-height: 1.5;
+}
+
+.welcome-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.welcome-note {
+  margin-top: 14px;
+  font-size: var(--fs-footnote);
+  text-align: center;
+  color: var(--text-3);
+  line-height: 1.45;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 36px;
+  padding: 0 10px 0 4px;
+  margin-left: -6px;
+  background: transparent;
+  color: var(--text-2);
+  font-weight: var(--fw-label);
+}

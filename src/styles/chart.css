@@ -1,0 +1,57 @@
+/* ---- chart ---------------------------------------------------------------- */
+
+.chart {
+  position: relative;
+  margin-top: 14px;
+}
+
+/* The press-and-hold readout floats over the chart's top-left corner (above
+   the plot, clear of the thumb) instead of reserving an empty line in every
+   card. */
+.chart-tooltip {
+  position: absolute;
+  top: -4px;
+  left: 0;
+  z-index: 1;
+  padding: 2px 6px 2px 0;
+  background: var(--surface);
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-label);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+/* Every candidate date stacked in one grid cell, only the real one visible:
+   the box keeps the widest one's width. Right-aligned so the colon and
+   amount stay put. */
+.chart-tooltip-day {
+  display: inline-grid;
+  justify-items: end;
+}
+.chart-tooltip-day > * {
+  grid-area: 1 / 1;
+}
+.chart-tooltip-day > [aria-hidden] {
+  visibility: hidden;
+}
+
+
+.chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  /* Vertical swipes scroll the page as normal; a press-and-hold reads out
+     days instead (Chart.tsx), and then blocks scrolling itself. */
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.chart-empty {
+  margin-top: 12px;
+  font-size: var(--fs-footnote);
+  color: var(--text-3);
+}
