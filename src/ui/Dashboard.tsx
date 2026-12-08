@@ -24,7 +24,7 @@ import { whenSplashGone } from './components/Splash';
 import { LogoMark } from './components/LogoMark';
 import { Confetti } from './components/Confetti';
 import { navigate } from '../router';
-import { CheckInCard, NewsLine, PaydayCard, SyncLine } from './components/HomeCards';
+import { BackupLine, CheckInCard, NewsLine, PaydayCard, SyncLine } from './components/HomeCards';
 import { GROWTH_KINDS, OWED_KINDS, POT_KINDS, type DashboardSectionKey } from '../model/types';
 import { latestBalances } from '../model/repo';
 import { Chart } from './components/Chart';
@@ -584,6 +584,7 @@ export function Dashboard() {
         )}
         {lastUpdate && <div class="hero-note">Balances as of {formatDay(lastUpdate)}</div>}
         {hasAccounts && <SyncLine state={state} device={device} />}
+        {hasAccounts && <BackupLine state={state} device={device} today={today} />}
       </section>
 
       {!hasAccounts && (

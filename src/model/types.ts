@@ -215,6 +215,8 @@ export interface DeviceState {
   relay?: RelayDeviceState | null;
   /** This phone's view of the latest payday update's card: celebrated yet, dismissed. */
   checkIn?: { key: string; celebrated: boolean; dismissed: boolean } | null;
+  /** When this phone last saved a backup file (absent until the first one). */
+  lastBackupAt?: ISOTime | null;
 }
 
 /** This phone's side of automatic sync. */

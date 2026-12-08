@@ -72,8 +72,10 @@ both phones.
 
 ## Backups
 
-Settings → **Export backup file** saves everything as a single JSON file — stash it in your
-password manager or drive of choice occasionally. **Import / restore backup** merges it back
+Settings → **Save a backup file** saves everything as a single JSON file. On Android it opens
+the share sheet, so it can go straight to Drive or your password manager. If a phone hasn't saved
+one in three months (or ever, once it has a month of history), Home says so under the sync line,
+with one tap to save. **Import / restore backup** merges it back
 (also useful for moving to a new phone).
 
 ## One-time repository setup (deployment)

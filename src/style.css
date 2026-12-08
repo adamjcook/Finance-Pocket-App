@@ -1917,6 +1917,26 @@ label.field > span:first-child,
   text-decoration: none;
 }
 
+/* The backup nudge reads like the sync line above it, on a line of its own. */
+button.sync-line {
+  display: flex;
+  justify-content: flex-start;
+  min-height: 32px;
+  padding: 0;
+  margin-top: 0;
+  background: none;
+  font-size: var(--fs-footnote);
+  font-weight: inherit;
+  letter-spacing: inherit;
+  color: var(--text-2);
+  border-radius: 0;
+  text-align: left;
+}
+
+button.sync-line:active:not(:disabled) {
+  background: none;
+}
+
 .sync-line.agreed .icon {
   color: var(--accent);
 }

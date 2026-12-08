@@ -3,7 +3,8 @@ import { useApp, mutate, getStore, patchDevice } from '../model/store';
 import { partnerName } from './names';
 import { updateSettings, voidSnapshot } from '../model/repo';
 import { effectiveSnapshots, formatDay } from '../logic/progress';
-import { asSyncPayload, buildPayload } from '../sync/codec';
+import { asSyncPayload } from '../sync/codec';
+import { saveBackup } from '../model/backup';
 import { CURRENCIES, DEFAULT_REMINDER_PREFS, GROWTH_KINDS, type ReminderPrefs, type T212Link } from '../model/types';
 import { linkReady, pullReadings, readingNow, workerReady } from '../integrations/t212';
 import {
@@ -38,17 +39,6 @@ export function Settings() {
 
   const saveField = (changes: Parameters<typeof updateSettings>[2]) =>
     void mutate((s) => updateSettings(s, ctx(), changes));
-
-  const exportFile = () => {
-    const payload = buildPayload(state, device.deviceId);
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `finpair-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    // Revoking straight after click() can cancel the download in some browsers.
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  };
 
   const importFile = async (file: File) => {
     try {
@@ -350,9 +340,9 @@ export function Settings() {
       <section class="group">
         <h2 class="group-label">Backup</h2>
         <div class="list">
-          <button class="list-row tappable btn-row" onClick={exportFile}>
+          <button class="list-row tappable btn-row" onClick={() => void saveBackup()}>
             <Icon name="download" />
-            <span class="grow">Export backup file</span>
+            <span class="grow">Save a backup file</span>
             <Icon name="chevron" size={18} class="row-chevron" />
           </button>
           <label class="list-row tappable btn-row">
@@ -372,7 +362,11 @@ export function Settings() {
         </div>
         <p class="group-footer">
           {importMsg ??
-            "Your data lives only on your two phones. Every now and then, save a backup file somewhere safe — it's the same format the sync uses."}
+            `Your data lives only on your two phones. Every few months, save a backup file somewhere safe, like Google Drive or your password manager. ${
+              device.lastBackupAt
+                ? `This phone last saved one on ${formatDay(device.lastBackupAt.slice(0, 10))}.`
+                : 'This phone hasn’t saved one yet.'
+            }`}
         </p>
       </section>
 

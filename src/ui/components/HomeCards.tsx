@@ -16,6 +16,7 @@ import { formatMoneyWhole } from '../../logic/money';
 import { daysBetween, formatDay } from '../../logic/progress';
 import { getStore, mutate, patchDevice } from '../../model/store';
 import { voidSnapshot } from '../../model/repo';
+import { backupDue, saveBackup } from '../../model/backup';
 import { navigate } from '../../router';
 import { Icon } from './Icon';
 import { APP_NAME } from '../../appName';
@@ -342,5 +343,27 @@ export function SyncLine({ state, device }: { state: SyncedState; device: Device
       {text}
       <span class="sync-line-action">Sync</span>
     </a>
+  );
+}
+
+/**
+ * A nudge under the sync line when this phone hasn't saved a backup file in
+ * three months (or ever, once there's a month of history). One tap saves
+ * one, and the line goes away.
+ */
+export function BackupLine({ state, device, today }: { state: SyncedState; device: DeviceState; today: string }) {
+  const due = backupDue(state, device, today);
+  if (!due) return null;
+  const months = due.days === null ? 0 : Math.floor(due.days / 30);
+  const text =
+    due.days === null
+      ? 'No backup saved from this phone yet'
+      : `No backup from this phone for ${months} month${months === 1 ? '' : 's'}`;
+  return (
+    <button type="button" class="sync-line" onClick={() => void saveBackup()}>
+      <Icon name="download" size={14} />
+      {text}
+      <span class="sync-line-action">Save one</span>
+    </button>
   );
 }
