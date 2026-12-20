@@ -196,13 +196,13 @@ export function Settings() {
           <div class="list-row">
             <div class="segmented grow" role="group" aria-label="Theme">
               <button aria-pressed={device.theme === 'dark'} onClick={() => void patchDevice({ theme: 'dark' })}>
-                Dark
+                <span>Dark</span>
               </button>
               <button aria-pressed={device.theme === 'light'} onClick={() => void patchDevice({ theme: 'light' })}>
-                Light
+                <span>Light</span>
               </button>
               <button aria-pressed={device.theme === 'system'} onClick={() => void patchDevice({ theme: 'system' })}>
-                System
+                <span>System</span>
               </button>
             </div>
           </div>
@@ -224,7 +224,7 @@ export function Settings() {
             <div class="segmented" role="group" aria-labelledby="whose-label">
               {(['A', 'B'] as const).map((who) => (
                 <button key={who} aria-pressed={device.me === who} onClick={() => void patchDevice({ me: who })}>
-                  {nameOf(who)}
+                  <span>{nameOf(who)}</span>
                 </button>
               ))}
             </div>

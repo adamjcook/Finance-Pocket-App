@@ -451,12 +451,34 @@ button:disabled {
 }
 
 .btn-icon {
-  width: 40px;
-  min-height: 40px;
+  width: 48px;
+  min-height: 48px;
   padding: 0;
   border-radius: 999px;
 }
 
 .btn-icon.btn-primary {
-  width: 40px;
+  width: 48px;
+}
+
+/* ---- tap targets -------------------------------------------------------------
+   Every tap target is at least 48 × 48 px, the size Android asks for. The
+   rule is shared with Gym Tracker and Pot Filler.
+   Controls drawn smaller than that (small pills, back links, segments, the
+   switch, the sync line) keep their look and carry an invisible hit area,
+   centred on them, that is at least 48 px each way. Rows draw a hairline in
+   ::before and are taller than 48 px already, so they're left out. :where()
+   keeps this at zero specificity, so any element's own position wins. */
+:where(button:not(.list-row), [role='button']:not(.list-row), .account-main) {
+  position: relative;
+}
+
+:where(button:not(.list-row), [role='button']:not(.list-row), .account-main)::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 48px);
+  height: max(100%, 48px);
+  transform: translate(-50%, -50%);
 }

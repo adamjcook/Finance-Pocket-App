@@ -145,7 +145,7 @@ export function AccountForm({ id }: Props) {
                 aria-pressed={owner === o.value}
                 onClick={() => setOwner(o.value)}
               >
-                {o.label}
+                <span>{o.label}</span>
               </button>
             ))}
           </div>
