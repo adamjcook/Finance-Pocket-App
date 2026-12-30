@@ -245,9 +245,15 @@ function Home({ state, device }: { state: SyncedState; device: DeviceState }) {
           </button>
         )}
         </div>
-        {netSeries.length > 1 && netChartOpen && (
-          <div class="net-chart" id="net-chart">
-            <Chart series={netSeries} currency={currency} color="var(--accent)" />
+        {/* Always mounted so it can fold shut as smoothly as it opens; inert
+            while closed so it's out of the tab order and the screen reader. */}
+        {netSeries.length > 1 && (
+          <div class={`net-chart ${netChartOpen ? 'open' : ''}`} id="net-chart" inert={!netChartOpen}>
+            <div class="net-chart-clip">
+              <div class="net-chart-body">
+                <Chart series={netSeries} currency={currency} color="var(--accent)" />
+              </div>
+            </div>
           </div>
         )}
         {confetti && checkIn && (
