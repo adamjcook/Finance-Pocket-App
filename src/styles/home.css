@@ -256,3 +256,8 @@
   color: var(--text-2);
   line-height: 1.5;
 }
+
+/* Net worth over time, straight under its line. */
+.net-chart {
+  margin-top: 12px;
+}
