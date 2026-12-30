@@ -7,6 +7,7 @@ import {
   growthProgress,
   lastManualUpdate,
   loanProgress,
+  netWorthSeries,
   toDay,
   todayISO,
 } from '../logic/progress';
@@ -28,6 +29,7 @@ import { useCardReorder } from './useCardReorder';
 import type { DashboardSectionKey, DeviceState, SyncedState } from '../model/types';
 import { latestBalances } from '../model/repo';
 import { Icon } from './components/Icon';
+import { Chart } from './components/Chart';
 import { APP_NAME } from '../appName';
 
 const SECTION_META: Record<DashboardSectionKey, { heading: string }> = {
@@ -51,6 +53,8 @@ function Home({ state, device }: { state: SyncedState; device: DeviceState }) {
   // whether it has celebrated.
   const [celebrating, setCelebrating] = useState(false);
   const [confetti, setConfetti] = useState(false);
+  // The net worth chart starts folded away; the chevron beside the line opens it.
+  const [netChartOpen, setNetChartOpen] = useState(false);
   const day0 = toDay(todayISO());
   const summary = paydaySummary(state, new Date());
   const batch = latestUpdateBatch(state);
@@ -98,6 +102,8 @@ function Home({ state, device }: { state: SyncedState; device: DeviceState }) {
   const showLoans =
     loans.series.length > 0 && state.accounts.some((a) => a.kind === 'loan' && !a.archived);
   const netWorth = growth.current - debt.current - loans.current;
+  // The same total day by day: savings and investments less cards and loans.
+  const netSeries = netWorthSeries(state, today);
   // Net worth's move, over the same window as the cards below it.
   const netChange = checkIn ? checkIn.netChange : growth.delta30 - debt.delta30 - loans.delta30;
 
@@ -206,6 +212,7 @@ function Home({ state, device }: { state: SyncedState; device: DeviceState }) {
       <section class="hero">
         {/* One line: what matters is which way it's going, so the change
             leads and the total sits beside it at an ordinary size. */}
+        <div class="net-head">
         <p class="net-line">
           <span class="hero-label">Net worth</span>
           <span class={`net-worth num ${netWorth < 0 ? 'negative' : ''}`}>{formatMoneyWhole(netWorth, currency)}</span>
@@ -226,6 +233,29 @@ function Home({ state, device }: { state: SyncedState; device: DeviceState }) {
             </span>
           )}
         </p>
+        {netSeries.length > 1 && (
+          <button
+            class="net-toggle"
+            aria-expanded={netChartOpen}
+            aria-controls="net-chart"
+            aria-label={netChartOpen ? 'Hide the net worth chart' : 'Show the net worth chart'}
+            onClick={() => setNetChartOpen(!netChartOpen)}
+          >
+            <Icon name="chevron" size={20} class={`row-chevron ${netChartOpen ? 'open' : ''}`} />
+          </button>
+        )}
+        </div>
+        {/* Always mounted so it can fold shut as smoothly as it opens; inert
+            while closed so it's out of the tab order and the screen reader. */}
+        {netSeries.length > 1 && (
+          <div class={`net-chart ${netChartOpen ? 'open' : ''}`} id="net-chart" inert={!netChartOpen}>
+            <div class="net-chart-clip">
+              <div class="net-chart-body">
+                <Chart series={netSeries} currency={currency} color="var(--accent)" />
+              </div>
+            </div>
+          </div>
+        )}
         {confetti && checkIn && (
           // Bursts from the change as the count lands; more when there's a milestone.
           <Confetti
