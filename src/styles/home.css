@@ -257,6 +257,34 @@
   line-height: 1.5;
 }
 
+/* The net worth line with its chart's open/close chevron at the far end,
+   kept level with the "Net worth" label even if the line wraps. */
+.net-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.net-head .net-line {
+  flex: 1;
+  min-width: 0;
+}
+
+.net-toggle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  /* Centred on the line's first row (the pill's height), not the whole block. */
+  margin: -11px -12px -11px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+}
+
 /* Net worth over time, straight under its line. */
 .net-chart {
   margin-top: 12px;

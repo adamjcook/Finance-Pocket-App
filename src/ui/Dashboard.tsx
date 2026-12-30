@@ -53,6 +53,8 @@ function Home({ state, device }: { state: SyncedState; device: DeviceState }) {
   // whether it has celebrated.
   const [celebrating, setCelebrating] = useState(false);
   const [confetti, setConfetti] = useState(false);
+  // The net worth chart starts folded away; the chevron beside the line opens it.
+  const [netChartOpen, setNetChartOpen] = useState(false);
   const day0 = toDay(todayISO());
   const summary = paydaySummary(state, new Date());
   const batch = latestUpdateBatch(state);
@@ -210,6 +212,7 @@ function Home({ state, device }: { state: SyncedState; device: DeviceState }) {
       <section class="hero">
         {/* One line: what matters is which way it's going, so the change
             leads and the total sits beside it at an ordinary size. */}
+        <div class="net-head">
         <p class="net-line">
           <span class="hero-label">Net worth</span>
           <span class={`net-worth num ${netWorth < 0 ? 'negative' : ''}`}>{formatMoneyWhole(netWorth, currency)}</span>
@@ -231,7 +234,19 @@ function Home({ state, device }: { state: SyncedState; device: DeviceState }) {
           )}
         </p>
         {netSeries.length > 1 && (
-          <div class="net-chart">
+          <button
+            class="net-toggle"
+            aria-expanded={netChartOpen}
+            aria-controls="net-chart"
+            aria-label={netChartOpen ? 'Hide the net worth chart' : 'Show the net worth chart'}
+            onClick={() => setNetChartOpen(!netChartOpen)}
+          >
+            <Icon name="chevron" size={20} class={`row-chevron ${netChartOpen ? 'open' : ''}`} />
+          </button>
+        )}
+        </div>
+        {netSeries.length > 1 && netChartOpen && (
+          <div class="net-chart" id="net-chart">
             <Chart series={netSeries} currency={currency} color="var(--accent)" />
           </div>
         )}
