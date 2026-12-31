@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+import {
+  addMonths,
+  birthdayAt,
+  DEFAULT_PENSION_AGE,
+  projectAccount,
+  realMonthlyRate,
+} from '../src/logic/projection';
+import { account } from './helpers';
+
+describe('projection dates', () => {
+  it('finds birthdays, with 29 Feb on 1 Mar in other years', () => {
+    expect(birthdayAt('1990-05-17', 66)).toBe('2056-05-17');
+    expect(birthdayAt('2024-02-29', 18)).toBe('2042-03-01');
+    expect(birthdayAt('2024-02-29', 4)).toBe('2028-02-29');
+  });
+
+  it('adds months, keeping to the end of shorter months', () => {
+    expect(addMonths('2026-01-31', 1)).toBe('2026-02-28');
+    expect(addMonths('2026-12-15', 2)).toBe('2027-02-15');
+  });
+
+  it('takes inflation off growth', () => {
+    expect(realMonthlyRate(2.5)).toBeCloseTo(0, 10);
+    expect(Math.pow(1 + realMonthlyRate(5), 12)).toBeCloseTo(1.05 / 1.025, 10);
+  });
+});
+
+describe('projectAccount', () => {
+  const today = '2027-01-10';
+
+  it('needs a date of birth, and stops once the birthday has passed', () => {
+    expect(projectAccount(account({ kind: 'pension' }), 1000_00, today)).toBeNull();
+    expect(projectAccount(account({ kind: 'junior_isa', birthDate: '2008-01-01' }), 1000_00, today)).toBeNull();
+  });
+
+  it('runs a Junior ISA to the 18th birthday and a pension to its age', () => {
+    const isa = projectAccount(account({ kind: 'junior_isa', birthDate: '2024-09-01' }), 1000_00, today)!;
+    expect(isa.end).toBe('2042-09-01');
+    expect(isa.age).toBe(18);
+    expect(isa.final.day).toBe('2042-09-01');
+    const pension = projectAccount(account({ kind: 'pension', birthDate: '1990-05-17' }), 1000_00, today)!;
+    expect(pension.age).toBe(DEFAULT_PENSION_AGE);
+    expect(projectAccount(account({ kind: 'pension', birthDate: '1990-05-17', forecastAge: 60 }), 0, today)!.end).toBe(
+      '2050-05-17',
+    );
+  });
+
+  it('with growth equal to inflation, just adds up what goes in', () => {
+    const p = projectAccount(
+      account({ kind: 'junior_isa', birthDate: '2026-01-10', monthlyInMinor: 100_00, growthPct: 2.5 }),
+      500_00,
+      today,
+    )!;
+    // 17 years to the 18th birthday: 204 monthly payments.
+    expect(p.points).toHaveLength(205);
+    expect(p.final.value).toBe(500_00 + 204 * 100_00);
+  });
+
+  it('compounds, with the range either side of the central line', () => {
+    const p = projectAccount(
+      account({ kind: 'pension', birthDate: '1990-05-17', monthlyInMinor: 300_00 }),
+      20000_00,
+      today,
+    )!;
+    expect(p.growthPct).toBe(5);
+    expect(p.final.low).toBeLessThan(p.final.value);
+    expect(p.final.high).toBeGreaterThan(p.final.value);
+    // Growth beats inflation, so it ends above balance + payments alone.
+    expect(p.final.value).toBeGreaterThan(20000_00 + (p.points.length - 1) * 300_00);
+    for (let i = 1; i < p.points.length; i++) expect(p.points[i].value).toBeGreaterThan(p.points[i - 1].value);
+  });
+});

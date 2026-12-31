@@ -2,8 +2,9 @@ import { useEffect } from 'preact/hooks';
 import type { Account, SyncedState } from '../model/types';
 import { ACCOUNT_KIND_LABELS, JUNIOR_KINDS, PENSION_KINDS } from '../model/types';
 import { useApp } from '../model/store';
-import { heldProgress, monthlyToTarget, dueWithinMonth, formatDay, toDay, todayISO } from '../logic/progress';
-import { formatMoneyWhole } from '../logic/money';
+import { heldProgress, monthlyToTarget, dueWithinMonth, formatDay, toDay, todayISO, type SeriesPoint } from '../logic/progress';
+import { formatMoneyCompact, formatMoneyWhole } from '../logic/money';
+import { INFLATION_PCT, projectAccount, RANGE_PCT } from '../logic/projection';
 import { navigate } from '../router';
 import { Chart } from './components/Chart';
 import { Icon } from './components/Icon';
@@ -59,6 +60,77 @@ function Goal({ account, current, currency, today }: { account: Account; current
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+/** An estimate shouldn't look exact: to the nearest £1,000, or £100 under £10,000. */
+function roughly(minor: number): number {
+  const step = minor >= 10000_00 ? 1000_00 : 100_00;
+  return Math.round(minor / step) * step;
+}
+
+/**
+ * Where it could get to by the birthday it runs to, in today's money, with a
+ * shaded range. Without a date of birth it offers to set one up.
+ */
+function LookingAhead({
+  account,
+  balance,
+  history,
+  currency,
+  today,
+}: {
+  account: Account;
+  balance: number;
+  /** The account's real history, drawn solid before "Today" on the prediction. */
+  history: SeriesPoint[];
+  currency: string;
+  today: string;
+}) {
+  if (!account.birthDate) {
+    return (
+      <div class="ahead ahead-empty">
+        <p>
+          See where this could get to{account.kind === 'junior_isa' ? ' by their 18th birthday' : ''}. All it needs is a
+          date of birth.
+        </p>
+        <button class="btn-sm" onClick={() => navigate(`/accounts/${account.id}?from=held&focus=prediction`)}>
+          Set up a prediction
+        </button>
+      </div>
+    );
+  }
+  const p = projectAccount(account, balance, today);
+  if (!p) return null;
+  const { final, growthPct, monthlyIn } = p;
+  const low = Math.max(0, growthPct - RANGE_PCT);
+  return (
+    <div class="ahead">
+      <h3>Looking ahead</h3>
+      <p class="ahead-figure">
+        <span class="num">About {formatMoneyWhole(roughly(final.value), currency)}</span> at {p.age}
+      </p>
+      <p class="ahead-sub">
+        In today’s money, on {formatDay(p.end)}. Could be{' '}
+        <span class="num">
+          {formatMoneyCompact(final.low, currency)} to {formatMoneyCompact(final.high, currency)}
+        </span>
+        .
+      </p>
+      <Chart
+        series={p.points}
+        band={p.points}
+        lead={history}
+        currency={currency}
+        color="var(--accent)"
+        endLabel={`${formatDay(p.end)} · age ${p.age}`}
+      />
+      <p class="ahead-note">
+        {monthlyIn > 0 ? `${formatMoneyWhole(monthlyIn, currency)} paid in each month` : 'With nothing more paid in'},
+        growing {growthPct}% a year (shaded: {low}% to {growthPct + RANGE_PCT}%), less {INFLATION_PCT}% for inflation.
+        An estimate, not a promise.
+      </p>
     </div>
   );
 }
@@ -162,7 +234,8 @@ export function HeldPage({ focus }: { focus: string | null }) {
               </div>
               {p.series.length > 1 && <Chart series={p.series} currency={currency} color="var(--accent)" />}
               <Goal account={a} current={p.current} currency={currency} today={today} />
-              <button class="btn-sm btn-quiet held-edit" onClick={() => navigate(`/accounts/${a.id}`)}>
+              <LookingAhead account={a} balance={p.current} history={p.series} currency={currency} today={today} />
+              <button class="btn-sm btn-quiet held-edit" onClick={() => navigate(`/accounts/${a.id}?from=held`)}>
                 Edit account
               </button>
             </div>

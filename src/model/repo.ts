@@ -35,6 +35,10 @@ export interface NewAccount {
   goalMinor?: number | null;
   goalDate?: string | null;
   promoEndsOn?: string | null;
+  birthDate?: string | null;
+  forecastAge?: number | null;
+  monthlyInMinor?: number | null;
+  growthPct?: number | null;
 }
 
 export function addAccount(state: SyncedState, ctx: Ctx, input: NewAccount): { state: SyncedState; account: Account } {
@@ -49,6 +53,10 @@ export function addAccount(state: SyncedState, ctx: Ctx, input: NewAccount): { s
     goalMinor: input.goalMinor ?? null,
     goalDate: input.goalDate ?? null,
     promoEndsOn: input.promoEndsOn ?? null,
+    birthDate: input.birthDate ?? null,
+    forecastAge: input.forecastAge ?? null,
+    monthlyInMinor: input.monthlyInMinor ?? null,
+    growthPct: input.growthPct ?? null,
     createdAt: meta.updatedAt,
     ...meta,
   };
@@ -73,7 +81,23 @@ export function updateAccount(
   state: SyncedState,
   ctx: Ctx,
   id: UUID,
-  changes: Partial<Pick<Account, 'name' | 'institution' | 'kind' | 'owner' | 'archived'>>,
+  changes: Partial<
+    Pick<
+      Account,
+      | 'name'
+      | 'institution'
+      | 'kind'
+      | 'owner'
+      | 'archived'
+      | 'goalMinor'
+      | 'goalDate'
+      | 'promoEndsOn'
+      | 'birthDate'
+      | 'forecastAge'
+      | 'monthlyInMinor'
+      | 'growthPct'
+    >
+  >,
 ): SyncedState {
   return {
     ...state,

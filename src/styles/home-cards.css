@@ -380,3 +380,55 @@ button.sync-line:active:not(:disabled) {
   color: var(--text);
   font-weight: var(--fw-strong);
 }
+
+/* ---- Held apart: "Looking ahead", where a pension or Junior ISA could get to --
+   Set off from the history above by a rule. The figure leads at heading size;
+   the range and the assumptions sit quietly under it, so it reads as an
+   estimate. The chart's dashed line and shaded band say "prediction". */
+
+.ahead {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--separator);
+}
+
+.ahead h3 {
+  font-size: var(--fs-subhead);
+  font-weight: var(--fw-label);
+  color: var(--text-2);
+  margin-bottom: 6px;
+}
+
+.ahead-figure {
+  font-size: var(--fs-heading);
+  font-weight: var(--fw-strong);
+  color: var(--text);
+}
+
+.ahead-figure .num {
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.ahead-sub {
+  margin-top: 3px;
+  font-size: var(--fs-footnote);
+  color: var(--text-2);
+}
+
+.ahead-note {
+  margin-top: 10px;
+  font-size: var(--fs-caption);
+  color: var(--text-3);
+  text-wrap: pretty;
+}
+
+.ahead-empty p {
+  font-size: var(--fs-footnote);
+  color: var(--text-2);
+  margin-bottom: 10px;
+}
+
+.chart-tooltip-range {
+  color: var(--text-3);
+}

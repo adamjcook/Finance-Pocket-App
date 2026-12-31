@@ -134,7 +134,21 @@ function Screens() {
   else if (route === '/accounts') screen = <Accounts key="list" />;
   // Keyed by route so moving between accounts never carries one form's state into another.
   else if (route === '/accounts/new') screen = <AccountForm key="new" id={null} />;
-  else if (route.startsWith('/accounts/')) screen = <AccountForm key={route} id={route.slice('/accounts/'.length)} />;
+  else if (route.startsWith('/accounts/')) {
+    // "/accounts/<id>?from=held&focus=prediction": opened from the Held apart
+    // page, so saving goes back there (and, from "Set up a prediction", the
+    // form opens at the prediction fields).
+    const [path, query = ''] = route.slice('/accounts/'.length).split('?');
+    const params = new URLSearchParams(query);
+    screen = (
+      <AccountForm
+        key={route}
+        id={path}
+        fromHeld={params.get('from') === 'held'}
+        focusPrediction={params.get('focus') === 'prediction'}
+      />
+    );
+  }
   else if (route === '/aliases') screen = <Aliases />;
   // Pensions and Junior ISAs in full (Home shows them as compact rows).
   else if (route === '/held' || route.startsWith('/held/')) {
