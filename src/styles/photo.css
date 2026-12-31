@@ -1,0 +1,185 @@
+/* ---- account photos (components/Avatar.tsx, components/PhotoField.tsx) ------ */
+
+.avatar {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Accounts: the picture is part of the row's tap area, and hairlines start after it. */
+.with-avatar {
+  --row-inset: 68px;
+}
+
+.with-avatar .account-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.account-text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Home: a goal row's name with its picture. */
+.pot-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pot-head:has(.pot-who) {
+  align-items: center;
+}
+
+/* Held apart: each account's heading. */
+.held-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 18px 0;
+}
+
+.held-head h2 {
+  min-width: 0;
+  padding: 0;
+  font-size: var(--fs-heading);
+  color: var(--text);
+}
+
+/* The account form's photo, at the top of its card. */
+.photo-field {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.photo-field + .field,
+.photo-editor + .field {
+  margin-top: 18px;
+}
+
+.photo-field-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.photo-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.photo-error {
+  color: var(--danger);
+}
+
+.photo-editor {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.photo-frame {
+  position: relative;
+  width: min(240px, 100%);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #fff;
+  cursor: grab;
+  touch-action: none; /* a drag moves the picture, not the page */
+  user-select: none;
+}
+
+.photo-frame:active {
+  cursor: grabbing;
+}
+
+.photo-frame img {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+}
+
+.photo-zoom {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(280px, 100%);
+  margin-top: 10px;
+  font-size: var(--fs-footnote);
+  color: var(--text-2);
+}
+
+.photo-zoom input {
+  -webkit-appearance: auto;
+  appearance: auto;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: var(--brand-fg);
+}
+
+.photo-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+/* Home's Held apart rows: the figure sits level with the name, so the two
+   lines under it can run beneath the figure instead of wrapping early. */
+.held-rows .held-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 1px 12px;
+}
+
+.held-rows .held-row-main {
+  display: contents;
+}
+
+.held-rows .avatar,
+.held-rows .row-chevron {
+  grid-row: 1 / span 3;
+}
+
+.held-rows .avatar {
+  grid-column: 1;
+}
+
+.held-rows .row-chevron {
+  grid-column: 4;
+}
+
+.held-rows .held-row-name {
+  grid-area: 1 / 2;
+}
+
+.held-rows .held-row-figure {
+  grid-area: 1 / 3;
+}
+
+.held-rows .held-row-sub {
+  grid-area: 2 / 2 / auto / span 2;
+}
+
+.held-rows .held-row-ahead {
+  grid-area: 3 / 2 / auto / span 2;
+}

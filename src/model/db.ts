@@ -1,15 +1,18 @@
 import { openDB, type IDBPDatabase } from 'idb';
 import type { DashboardSectionKey, DeviceState, SyncedState } from './types';
+import { isPhoto } from '../logic/photo';
 import { DEFAULT_DASHBOARD_ORDER, DEFAULT_SETTINGS } from './types';
 
 // The dev build (see .env.dev-pages) uses a distinct name. It's on its own
 // origin now so storage is separate anyway; the name also keeps a local
 // `npm run build:dev` preview from touching data saved by a local prod build.
 const DB_NAME = import.meta.env.VITE_DB_NAME || 'finance-pocket';
-// Stays at 2 even though the 'shares' store from the (now-removed) Web Share
-// feature is unused: IndexedDB can't open a database at a version lower than
+// Stays at 2. The 'shares' store, left over from the (now-removed) Web Share
+// feature, holds the account photos, which avoids a version bump: IndexedDB can't open a database at a version lower than
 // one it's already been upgraded to, and phones in the wild are already at 2.
 const DB_VERSION = 2;
+
+const PHOTOS = 'shares';
 
 type DB = IDBPDatabase;
 
@@ -28,7 +31,7 @@ function getDB(): Promise<DB> {
         db.createObjectStore('device', { keyPath: 'id' });
       }
       if (oldVersion < 2) {
-        db.createObjectStore('shares', { keyPath: 'id' }); // unused; kept for schema continuity
+        db.createObjectStore('shares', { keyPath: 'id' }); // now holds photos (see DB_VERSION)
       }
     },
   });
@@ -37,28 +40,32 @@ function getDB(): Promise<DB> {
 
 export async function loadState(): Promise<SyncedState> {
   const db = await getDB();
-  const tx = db.transaction(['accounts', 'aliases', 'snapshots', 'voids', 'settings'], 'readonly');
-  const [accounts, aliases, snapshots, voids, settings] = await Promise.all([
+  const tx = db.transaction(['accounts', 'aliases', 'snapshots', 'voids', 'settings', PHOTOS], 'readonly');
+  const [accounts, aliases, snapshots, voids, settings, stored] = await Promise.all([
     tx.objectStore('accounts').getAll(),
     tx.objectStore('aliases').getAll(),
     tx.objectStore('snapshots').getAll(),
     tx.objectStore('voids').getAll(),
     tx.objectStore('settings').get('settings'),
+    tx.objectStore(PHOTOS).getAll(),
   ]);
   await tx.done;
+  // Anything else in there is an old shared file from the feature before.
+  const photos = stored.filter(isPhoto);
   return {
     accounts,
     aliases,
     snapshots,
     voids,
     settings: settings ?? { ...DEFAULT_SETTINGS },
+    ...(photos.length ? { photos } : {}),
   };
 }
 
 /** Persist the whole synced state atomically (the dataset is tiny). */
 export async function saveState(state: SyncedState): Promise<void> {
   const db = await getDB();
-  const tx = db.transaction(['accounts', 'aliases', 'snapshots', 'voids', 'settings'], 'readwrite');
+  const tx = db.transaction(['accounts', 'aliases', 'snapshots', 'voids', 'settings', PHOTOS], 'readwrite');
   const stores = ['accounts', 'aliases', 'snapshots', 'voids'] as const;
   const lists = [state.accounts, state.aliases, state.snapshots, state.voids];
   await Promise.all(
@@ -69,6 +76,8 @@ export async function saveState(state: SyncedState): Promise<void> {
     }),
   );
   void tx.objectStore('settings').put(state.settings);
+  // Never cleared: removing a photo is a record too, so there's nothing to drop.
+  for (const photo of state.photos ?? []) void tx.objectStore(PHOTOS).put(photo);
   await tx.done;
 }
 

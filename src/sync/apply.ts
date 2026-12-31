@@ -49,7 +49,8 @@ export async function currentFrames(large = false): Promise<string[]> {
     await patchDevice({ relay: { ...(device.relay ?? {}), key, channel: await relayChannel(key) } });
     device = getStore().device;
   }
-  const { state } = getStore();
+  // Photos would add dozens of codes to scan, so they only go by automatic sync.
+  const { photos: _photos, ...state } = getStore().state;
   return encodePayload(
     { ...buildPayload(state, device.deviceId), relayKey: device.relay!.key },
     large ? LARGE_CHUNK_BYTES : undefined,

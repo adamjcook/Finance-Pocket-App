@@ -105,6 +105,18 @@ export interface Snapshot {
   by?: 'A' | 'B' | null;
 }
 
+/**
+ * An account's photo: a small square image, kept apart from the account so it
+ * stays out of the QR codes and the check code (see canonicalStateString).
+ * Travels by automatic sync and in backup files.
+ */
+export interface Photo extends Meta {
+  /** The account it belongs to. */
+  id: UUID;
+  /** A data: URL of a small WebP or JPEG; null once removed, so the removal syncs too. */
+  data: string | null;
+}
+
 /** Undo for a mistyped snapshot without breaking append-only semantics. */
 export interface SnapshotVoid {
   snapshotId: UUID;
@@ -257,6 +269,10 @@ export interface RelayDeviceState {
   enabled?: boolean;
   /** Fingerprint of the data last uploaded, so unchanged data isn't re-sent. */
   pushedHash?: string | null;
+  /** Which photos were in that upload (the fingerprint leaves them out). */
+  pushedPhotos?: string;
+  /** Set once this phone's version reads photos: copies seen before then are read again. */
+  readsPhotos?: boolean;
   /** The partner copy last merged, per phone (its upload time). */
   seen?: Record<string, string>;
   /**
@@ -276,6 +292,8 @@ export interface SyncedState {
   aliases: Alias[];
   snapshots: Snapshot[];
   voids: SnapshotVoid[];
+  /** Absent until there's a photo, and in data from versions before photos. */
+  photos?: Photo[];
 }
 
 export interface SyncPayload extends SyncedState {

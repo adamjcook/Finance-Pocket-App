@@ -1,3 +1,4 @@
+import { isPhoto } from './photo';
 import type { Meta, Snapshot, SnapshotVoid, SyncedState } from '../model/types';
 
 function sortKeys(value: unknown): unknown {
@@ -58,12 +59,14 @@ function unionVoids(local: SnapshotVoid[], remote: SnapshotVoid[]): SnapshotVoid
  * merge(a, b) deep-equals merge(b, a), and merge(a, a) === a (canonical order).
  */
 export function mergeState(local: SyncedState, remote: SyncedState): SyncedState {
+  const photos = lwwById((local.photos ?? []).filter(isPhoto), (remote.photos ?? []).filter(isPhoto));
   return {
     settings: newer(local.settings, remote.settings) ? remote.settings : local.settings,
     accounts: lwwById(local.accounts, remote.accounts),
     aliases: lwwById(local.aliases, remote.aliases),
     snapshots: unionSnapshots(local.snapshots, remote.snapshots),
     voids: unionVoids(local.voids, remote.voids),
+    ...(photos.length ? { photos } : {}),
   };
 }
 
@@ -92,9 +95,14 @@ export function summarizeMerge(before: SyncedState, after: SyncedState): MergeSu
   };
 }
 
-/** Canonical serialization: arrays in stable id order, keys sorted. */
+/**
+ * Canonical serialization: arrays in stable id order, keys sorted. Photos are
+ * left out: they don't travel by QR, so two phones that agree on every figure
+ * must still show the same check code.
+ */
 export function canonicalStateString(state: SyncedState): string {
-  return stableStringify(mergeState(state, state)); // self-merge normalizes ordering
+  const { photos: _photos, ...figures } = state;
+  return stableStringify(mergeState(figures, figures)); // self-merge normalizes ordering
 }
 
 /** Short convergence check code both phones can compare after a sync. */

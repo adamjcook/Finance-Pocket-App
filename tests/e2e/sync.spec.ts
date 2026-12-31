@@ -61,6 +61,33 @@ async function addAccount(
   await expect(page.getByRole('heading', { name: 'Accounts' })).toBeVisible();
 }
 
+async function openAccount(page: Page, name: string) {
+  await page.goto('.#/accounts');
+  await page.locator('.account-row', { hasText: name }).click();
+  await expect(page.getByRole('heading', { name: 'Edit account' })).toBeVisible();
+}
+
+/** A wide picture, red on the left half and blue on the right. */
+async function picture(page: Page) {
+  const base64 = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1200;
+    canvas.height = 600;
+    const c = canvas.getContext('2d')!;
+    c.fillStyle = '#f00';
+    c.fillRect(0, 0, 600, 600);
+    c.fillStyle = '#00f';
+    c.fillRect(600, 0, 600, 600);
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
+  return { name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from(base64, 'base64') };
+}
+
+async function addPhoto(page: Page) {
+  await page.getByLabel('Photo file').setInputFiles(await picture(page));
+  await page.getByRole('button', { name: 'Use this photo' }).click();
+}
+
 test('setup, accounts, balance updates, and dashboard progress', async ({ page }) => {
   await completeSetup(page, 'Adam', 'Sam');
   await addAccount(page, 'Barclaycard', 'Credit card', '3000');
@@ -279,6 +306,60 @@ test('moving an account to a new bank keeps its name and chart, and can be undon
   await page.getByRole('link', { name: /Bank switches/ }).click();
   await expect(page.getByText('Now at Chip')).toBeVisible();
   await expect(page.getByText('Main Savings → Chip')).toBeVisible();
+});
+
+test('an account photo: positioned, kept after a reload, carried to a new bank, and removed', async ({ page }) => {
+  await completeSetup(page, 'Adam', 'Sam');
+  await addAccount(page, 'Holiday pot', 'Savings', '1200');
+  const row = page.locator('.account-row', { hasText: 'Holiday pot' });
+  await expect(row.locator('.avatar svg')).toBeVisible(); // the type's icon until there's a photo
+
+  // A file that isn't a picture says so.
+  await openAccount(page, 'Holiday pot');
+  await page.getByLabel('Photo file').setInputFiles({ name: 'x.png', mimeType: 'image/png', buffer: Buffer.from('nope') });
+  await expect(page.getByRole('alert')).toContainText('couldn’t be opened');
+
+  // The test picture is red on the left and blue on the right: dragging right shows only red.
+  await page.getByLabel('Photo file').setInputFiles(await picture(page));
+  await expect(page.getByRole('button', { name: 'Finish the photo first' })).toBeDisabled();
+  const box = (await page.locator('.photo-frame').boundingBox())!;
+  await page.mouse.move(box.x + 60, box.y + 120);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 230, box.y + 120, { steps: 4 });
+  await page.mouse.up();
+  await page.getByRole('button', { name: 'Use this photo' }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  const img = row.locator('.avatar img');
+  await expect(img).toBeVisible();
+  const src = (await img.getAttribute('src'))!;
+  expect(src.length).toBeLessThan(15_000);
+  const [red, , blue] = await img.evaluate((el: HTMLImageElement) => {
+    const c = document.createElement('canvas').getContext('2d')!;
+    c.drawImage(el, 0, 0);
+    return [...c.getImageData(180, 96, 1, 1).data];
+  });
+  expect(red).toBeGreaterThan(200);
+  expect(blue).toBeLessThan(60);
+
+  // Kept after a reload, once the write has landed.
+  await page.waitForTimeout(300);
+  await page.reload();
+  await expect(img).toHaveAttribute('src', src);
+
+  // It follows the account to a new bank.
+  await openAccount(page, 'Holiday pot');
+  await page.getByRole('link', { name: /Move to a new bank/ }).click();
+  await expect(page.locator('.carried')).toContainText('Its photo');
+  await page.getByLabel('New bank or provider').fill('Chip');
+  await page.getByRole('button', { name: 'Move to Chip' }).click();
+  await expect(row.locator('.meta-text')).toHaveText('Chip');
+  await expect(img).toHaveAttribute('src', src);
+
+  // Removed: the type's icon comes back.
+  await openAccount(page, 'Holiday pot');
+  await page.getByRole('button', { name: 'Remove', exact: true }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(row.locator('.avatar svg')).toBeVisible();
 });
 
 test('light mode is opt-in, applies live, and persists across a reload', async ({ page }) => {
@@ -767,6 +848,21 @@ test('automatic sync: after one QR handshake, updates reach the other phone thro
   await expect(phoneA.locator('.sync-line')).toContainText('Same on Sam’s phone', { timeout: 10000 });
   await phoneB.goto('.#/sync');
   await expect(phoneB.getByText(/On · checked/)).toBeVisible();
+
+  // A photo reaches the other phone the same way…
+  const framesBefore = (await phoneA.evaluate(() => window.__syncTest.exportFrames())).length;
+  await openAccount(phoneA, 'Barclaycard');
+  await addPhoto(phoneA);
+  await phoneA.getByRole('button', { name: 'Save changes' }).click();
+  const photoA = await phoneA.locator('.account-row .avatar img').getAttribute('src');
+  const pushed = [...slots.values()].map((s) => s.at).sort().pop()!;
+  await expect.poll(() => [...slots.values()].some((s) => s.at > pushed), { timeout: 10000 }).toBe(true);
+  await phoneB.goto('.#/accounts');
+  await phoneB.reload();
+  await expect(phoneB.locator('.account-row .avatar img')).toHaveAttribute('src', photoA!);
+  // …but not in the QR codes, and the check codes still match without it.
+  expect((await phoneA.evaluate(() => window.__syncTest.exportFrames())).length).toBeLessThanOrEqual(framesBefore + 1);
+  expect(await phoneA.evaluate(() => window.__syncTest.stateHash())).toBe(await phoneB.evaluate(() => window.__syncTest.stateHash()));
 
   await contextA.close();
   await contextB.close();
