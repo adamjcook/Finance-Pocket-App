@@ -139,11 +139,11 @@ test('setup, accounts, balance updates, and dashboard progress', async ({ page }
   await page.goto('.#/');
   const cards = page.locator('.dash-section', { hasText: 'Credit card debt' });
   const loans = page.locator('.dash-section', { hasText: 'still owed on loans' });
-  await expect(cards).toContainText(`Pay off by 1 Jun ${year}`);
+  await expect(cards).toContainText(`to clear it by Jun ${year}`);
   await expect(cards).toContainText('£1,500 left');
   await expect(cards.getByRole('img', { name: 'Barclaycard: 50% paid off' })).toBeVisible();
-  await expect(cards).toContainText(/about £[\d,]+\/month/);
-  await expect(loans).toContainText(`Pay off by 1 Nov ${year}`);
+  await expect(cards).toContainText(/£[\d,]+ a month to clear it by/);
+  await expect(loans).toContainText(`to clear it by Nov ${year}`);
   await expect(page.locator('.dash-section', { hasText: 'Savings goals' })).toHaveCount(0);
 });
 
@@ -465,8 +465,8 @@ test('Trading 212 link imports daily readings and shows the day and overall chan
 
   // Home: the move on the day (+£120.50) and the overall gain (+£1,120.50, 12.4%).
   await page.goto('.#/');
-  await expect(page.locator('.mini-stats')).toContainText('+£121 today');
-  await expect(page.locator('.mini-stats')).toContainText('+£1,121 (12.4%) overall');
+  await expect(page.locator('.t212-line')).toContainText('+£121 today');
+  await expect(page.locator('.t212-line')).toContainText('+£1,121 (12.4%) overall');
 });
 
 test('pot goals on Home, 0% deal and stale-balance pills, and the Reminders section', async ({ page }) => {
@@ -489,8 +489,9 @@ test('pot goals on Home, 0% deal and stale-balance pills, and the Reminders sect
   const goals = page.locator('.dash-section', { hasText: 'Savings & investments' });
   await expect(goals).toContainText('Wedding Fund');
   await expect(goals).toContainText('£2,000 of £10,000');
-  await expect(goals).toContainText('£8,000 to go');
-  await expect(goals).toContainText(`to reach it by 1 Jun ${nextYear}`);
+  // The figures above say how far there is to go; the note says the monthly ask.
+  await expect(goals).toContainText(/£[\d,]+ a month/);
+  await expect(goals).toContainText(`to reach it by Jun ${nextYear}`);
   await expect(goals.getByRole('img', { name: 'Wedding Fund: 20% of goal' })).toBeVisible();
 
   // A card with a 0% deal shows when it ends.
