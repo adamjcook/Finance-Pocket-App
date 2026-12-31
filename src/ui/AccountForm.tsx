@@ -4,7 +4,8 @@ import { partnerName } from './names';
 import { addAccount, updateAccount } from '../model/repo';
 import type { AccountKind, Owner } from '../model/types';
 import { ACCOUNT_KIND_LABELS, HELD_ONLY_KINDS, OWED_KINDS, POT_KINDS } from '../model/types';
-import { DEFAULT_GROWTH_PCT, DEFAULT_PENSION_AGE, INFLATION_PCT, JUNIOR_ISA_AGE } from '../logic/projection';
+import { DEFAULT_GROWTH_PCT, DEFAULT_PENSION_AGE, INFLATION_PCT, JUNIOR_ISA_AGE, monthlyPaidIn } from '../logic/projection';
+import { formatMoneyWhole } from '../logic/money';
 import { MoneyInput } from './components/MoneyInput';
 import { currencySymbol } from '../logic/money';
 import { navigate } from '../router';
@@ -33,7 +34,10 @@ export function AccountForm({ id, fromHeld = false, focusPrediction = false }: P
   // Pensions and Junior ISAs: what the "Looking ahead" prediction runs on.
   const [birthDate, setBirthDate] = useState(existing?.birthDate ?? '');
   const [forecastAge, setForecastAge] = useState(String(existing?.forecastAge ?? DEFAULT_PENSION_AGE));
-  const [monthlyIn, setMonthlyIn] = useState<number | null>(existing?.monthlyInMinor ?? null);
+  // What's paid in and how often; older accounts only have an all-in monthly figure.
+  const [paidIn, setPaidIn] = useState<number | null>(existing?.paidInMinor ?? existing?.monthlyInMinor ?? null);
+  const [paidInPer, setPaidInPer] = useState<'week' | 'month'>(existing?.paidInPer ?? 'month');
+  const [taxRelief, setTaxRelief] = useState(existing?.taxRelief ?? false);
   const [growth, setGrowth] = useState(String(existing?.growthPct ?? DEFAULT_GROWTH_PCT));
   const birthRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -63,13 +67,20 @@ export function AccountForm({ id, fromHeld = false, focusPrediction = false }: P
   const isHeld = HELD_ONLY_KINDS.includes(kind);
   /** The prediction's settings, kept only on pensions and Junior ISAs. Blank or odd numbers fall back to the defaults. */
   const predictionFields = () => {
-    if (!isHeld) return { birthDate: null, forecastAge: null, monthlyInMinor: null, growthPct: null };
+    if (!isHeld) {
+      return { birthDate: null, forecastAge: null, monthlyInMinor: null, paidInMinor: null, paidInPer: null, taxRelief: null, growthPct: null };
+    }
+    const paying = paidIn !== null && paidIn > 0;
     const age = Math.round(Number(forecastAge));
     const pct = Number(growth.replace('%', '').trim());
     return {
       birthDate: birthDate || null,
       forecastAge: kind === 'pension' && forecastAge.trim() && age > 0 && age <= 120 ? age : null,
-      monthlyInMinor: monthlyIn !== null && monthlyIn > 0 ? monthlyIn : null,
+      // Replaced by the three fields below once the form is saved.
+      monthlyInMinor: null,
+      paidInMinor: paying ? paidIn : null,
+      paidInPer: paying ? paidInPer : null,
+      taxRelief: paying && kind === 'pension' ? taxRelief : null,
       growthPct: growth.trim() && Number.isFinite(pct) && pct >= 0 && pct <= 20 ? pct : null,
     };
   };
@@ -284,25 +295,68 @@ export function AccountForm({ id, fromHeld = false, focusPrediction = false }: P
                 <p class="field-hint">{DEFAULT_PENSION_AGE} unless you change it.</p>
               </label>
             )}
-            <label class="field">
-              <span>
-                Paid in each month <span class="field-tag">Optional</span>
+            <div class="field">
+              <span class="field-label" id="paid-in-label">
+                Paid in <span class="field-tag">Optional</span>
               </span>
-              <MoneyInput
-                initial={monthlyIn}
-                symbol={currencySymbol(state.settings.currency)}
-                placeholder="Nothing"
-                ariaLabel="Paid in each month"
-                onChange={setMonthlyIn}
-                wide
-              />
+              <div class="row paid-in-row">
+                <MoneyInput
+                  initial={paidIn}
+                  symbol={currencySymbol(state.settings.currency)}
+                  placeholder="Nothing"
+                  ariaLabel="Amount paid in"
+                  onChange={setPaidIn}
+                  wide
+                />
+                <div class="segmented" role="group" aria-label="How often">
+                  {(['week', 'month'] as const).map((per) => (
+                    <button key={per} type="button" aria-pressed={paidInPer === per} onClick={() => setPaidInPer(per)}>
+                      <span>{per === 'week' ? 'Weekly' : 'Monthly'}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
               <p class="field-hint">
                 {kind === 'pension'
-                  ? 'Everything that goes into this pension, including any employer payments or tax relief added. '
-                  : ''}
+                  ? 'What you pay in, plus anything your employer adds. '
+                  : 'There’s no tax relief on a Junior ISA (its growth is tax-free instead). '}
                 Leave empty if nothing more goes in.
               </p>
-            </label>
+            </div>
+            {kind === 'pension' && (
+              <div class="field switch-field">
+                <div class="grow">
+                  <span class="field-label" id="tax-relief-label">
+                    Tax relief added on top
+                  </span>
+                  <p class="field-hint">
+                    Most SIPPs and personal pensions add 25%: pay £80 and £100 goes in. Leave off if the amount above
+                    already includes it, or for a workplace pension taken from your pay before tax.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  class="switch"
+                  role="switch"
+                  aria-checked={taxRelief}
+                  aria-labelledby="tax-relief-label"
+                  onClick={() => setTaxRelief(!taxRelief)}
+                />
+              </div>
+            )}
+            {paidIn !== null && paidIn > 0 && (paidInPer === 'week' || (kind === 'pension' && taxRelief)) && (
+              <p class="paid-in-total" aria-live="polite">
+                That’s about{' '}
+                <strong class="num">
+                  {formatMoneyWhole(
+                    monthlyPaidIn({ kind, paidInMinor: paidIn, paidInPer, taxRelief, monthlyInMinor: null }),
+                    state.settings.currency,
+                  )}{' '}
+                  a month
+                </strong>{' '}
+                going in{kind === 'pension' && taxRelief ? ', tax relief included' : ''}.
+              </p>
+            )}
             <label class="field">
               <span>
                 Growth each year (%) <span class="field-tag">Optional</span>

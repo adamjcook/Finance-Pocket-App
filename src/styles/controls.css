@@ -364,3 +364,53 @@ label.field > span:first-child,
 .form-group {
   scroll-margin-top: 56px;
 }
+
+/* Edit account → Looking ahead: an amount with how often it's paid beside it. */
+.paid-in-row {
+  gap: 8px;
+  align-items: stretch;
+}
+
+.paid-in-row > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.paid-in-row .segmented {
+  flex: none;
+}
+
+/* A field that's a switch: its label and hint beside the switch. */
+.switch-field {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.switch-field .field-label {
+  margin-bottom: 0;
+  color: var(--text);
+}
+
+.switch-field .switch {
+  margin-top: 2px;
+}
+
+/* What the amount, how often and tax relief come to, worked out as you type. */
+.paid-in-total {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  font-size: var(--fs-footnote);
+  color: var(--text-2);
+}
+
+.paid-in-total strong {
+  color: var(--text);
+  font-weight: var(--fw-strong);
+}
+
+.paid-in-total + .field {
+  margin-top: 16px;
+}

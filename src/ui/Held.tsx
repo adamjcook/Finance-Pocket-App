@@ -64,6 +64,17 @@ function Goal({ account, current, currency, today }: { account: Account; current
   );
 }
 
+/** "£25 paid in a week plus tax relief (about £135 a month)", as the account was set up. */
+function paidInText(account: Account, monthlyIn: number, currency: string): string {
+  if (monthlyIn <= 0) return 'With nothing more paid in';
+  const amount = account.paidInMinor;
+  if (amount == null) return `${formatMoneyWhole(monthlyIn, currency)} paid in each month`;
+  const weekly = account.paidInPer === 'week';
+  const relief = account.kind === 'pension' && !!account.taxRelief;
+  const base = `${formatMoneyWhole(amount, currency)} paid in a ${weekly ? 'week' : 'month'}${relief ? ' plus tax relief' : ''}`;
+  return weekly || relief ? `${base} (about ${formatMoneyWhole(monthlyIn, currency)} a month)` : base;
+}
+
 /**
  * Where it could get to by the birthday it runs to, in today's money, with a
  * shaded range. Without a date of birth it offers to set one up.
@@ -121,7 +132,7 @@ function LookingAhead({
         endLabel={`${formatDay(p.end)} · age ${p.age}`}
       />
       <p class="ahead-note">
-        {monthlyIn > 0 ? `${formatMoneyWhole(monthlyIn, currency)} paid in each month` : 'With nothing more paid in'},
+        {paidInText(account, monthlyIn, currency)},
         growing {growthPct}% a year (shaded: {low}% to {growthPct + RANGE_PCT}%), less {INFLATION_PCT}% for inflation.
         An estimate, not a promise.
       </p>
