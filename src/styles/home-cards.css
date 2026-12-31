@@ -48,6 +48,14 @@
   color: var(--text-2);
 }
 
+/* Where it's heading (its "Looking ahead" prediction), quieter than the
+   change above it: an estimate, not a fact. */
+.held-row-ahead {
+  margin-top: 1px;
+  font-size: var(--fs-footnote);
+  color: var(--text-3);
+}
+
 .held-row-figure {
   font-size: var(--fs-heading);
   font-weight: var(--fw-strong);

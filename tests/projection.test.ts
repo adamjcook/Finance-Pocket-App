@@ -5,6 +5,7 @@ import {
   DEFAULT_PENSION_AGE,
   projectAccount,
   realMonthlyRate,
+  roughly,
 } from '../src/logic/projection';
 import { account } from './helpers';
 
@@ -69,5 +70,13 @@ describe('projectAccount', () => {
     // Growth beats inflation, so it ends above balance + payments alone.
     expect(p.final.value).toBeGreaterThan(20000_00 + (p.points.length - 1) * 300_00);
     for (let i = 1; i < p.points.length; i++) expect(p.points[i].value).toBeGreaterThan(p.points[i - 1].value);
+  });
+});
+
+describe('roughly', () => {
+  it('rounds estimates so they do not look exact', () => {
+    expect(roughly(317_151_00)).toBe(317_000_00);
+    expect(roughly(17_608_00)).toBe(18_000_00);
+    expect(roughly(4_949_00)).toBe(4_900_00);
   });
 });

@@ -4,7 +4,7 @@ import { ACCOUNT_KIND_LABELS, JUNIOR_KINDS, PENSION_KINDS } from '../model/types
 import { useApp } from '../model/store';
 import { heldProgress, monthlyToTarget, dueWithinMonth, formatDay, toDay, todayISO, type SeriesPoint } from '../logic/progress';
 import { formatMoneyCompact, formatMoneyWhole } from '../logic/money';
-import { INFLATION_PCT, projectAccount, RANGE_PCT } from '../logic/projection';
+import { INFLATION_PCT, projectAccount, RANGE_PCT, roughly } from '../logic/projection';
 import { navigate } from '../router';
 import { Chart } from './components/Chart';
 import { Icon } from './components/Icon';
@@ -62,12 +62,6 @@ function Goal({ account, current, currency, today }: { account: Account; current
       </div>
     </div>
   );
-}
-
-/** An estimate shouldn't look exact: to the nearest £1,000, or £100 under £10,000. */
-function roughly(minor: number): number {
-  const step = minor >= 10000_00 ? 1000_00 : 100_00;
-  return Math.round(minor / step) * step;
 }
 
 /**
@@ -154,6 +148,7 @@ export function HeldRows({
       {heldAccounts(state).map((a) => {
         const p = accountProgress(state, a, today);
         const moved = change(a, p);
+        const ahead = projectAccount(a, p.current, today);
         return (
           <a class="held-row" href={`#/held/${a.id}`} key={a.id}>
             <span class="held-row-main">
@@ -170,6 +165,12 @@ export function HeldRows({
                   </>
                 )}
               </span>
+              {ahead && (
+                <span class="held-row-ahead">
+                  Heading for about <span class="num">{formatMoneyCompact(roughly(ahead.final.value), currency)}</span> at{' '}
+                  {ahead.age}
+                </span>
+              )}
             </span>
             <span class="held-row-figure num">{formatMoneyWhole(p.current, currency)}</span>
             <Icon name="chevron" size={18} class="row-chevron" />
