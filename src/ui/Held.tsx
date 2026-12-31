@@ -79,10 +79,10 @@ function LookingAhead({ account, balance, currency, today }: { account: Account;
     return (
       <div class="ahead ahead-empty">
         <p>
-          See where this could get to{account.kind === 'junior_isa' ? ' by their 18th birthday' : ''}: add a date of
-          birth and what’s paid in each month.
+          See where this could get to{account.kind === 'junior_isa' ? ' by their 18th birthday' : ''}. All it needs is a
+          date of birth.
         </p>
-        <button class="btn-sm" onClick={() => navigate(`/accounts/${account.id}`)}>
+        <button class="btn-sm" onClick={() => navigate(`/accounts/${account.id}?from=held&focus=prediction`)}>
           Set up a prediction
         </button>
       </div>
@@ -221,7 +221,7 @@ export function HeldPage({ focus }: { focus: string | null }) {
               {p.series.length > 1 && <Chart series={p.series} currency={currency} color="var(--accent)" />}
               <Goal account={a} current={p.current} currency={currency} today={today} />
               <LookingAhead account={a} balance={p.current} currency={currency} today={today} />
-              <button class="btn-sm btn-quiet held-edit" onClick={() => navigate(`/accounts/${a.id}`)}>
+              <button class="btn-sm btn-quiet held-edit" onClick={() => navigate(`/accounts/${a.id}?from=held`)}>
                 Edit account
               </button>
             </div>

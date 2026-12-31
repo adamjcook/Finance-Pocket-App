@@ -339,3 +339,28 @@ label.field > span:first-child,
 .tab.active .icon {
   color: var(--brand-fg);
 }
+
+/* A form section of its own (Edit account → Looking ahead): an intro says
+   what it's for, and each label says whether it's needed. */
+.form-intro {
+  font-size: var(--fs-footnote);
+  line-height: 1.45;
+  color: var(--text-2);
+  margin-bottom: 16px;
+}
+
+.field-tag {
+  margin-left: 6px;
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-label);
+  color: var(--text-3);
+}
+
+.field-tag.needed {
+  color: var(--brand-fg);
+}
+
+/* Clear of the sticky dev banner when "Set up a prediction" scrolls here. */
+.form-group {
+  scroll-margin-top: 56px;
+}

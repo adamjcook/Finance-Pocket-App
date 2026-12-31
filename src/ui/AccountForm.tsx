@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { useApp, mutate, getStore } from '../model/store';
 import { partnerName } from './names';
 import { addAccount, updateAccount } from '../model/repo';
@@ -12,9 +12,13 @@ import { Icon } from './components/Icon';
 
 interface Props {
   id: string | null; // null = create
+  /** Opened from the Held apart page: back, cancel and save return there. */
+  fromHeld?: boolean;
+  /** Opened from "Set up a prediction": start at the prediction fields. */
+  focusPrediction?: boolean;
 }
 
-export function AccountForm({ id }: Props) {
+export function AccountForm({ id, fromHeld = false, focusPrediction = false }: Props) {
   const app = useApp();
   const existing = id ? app?.state.accounts.find((a) => a.id === id) : undefined;
 
@@ -31,14 +35,23 @@ export function AccountForm({ id }: Props) {
   const [forecastAge, setForecastAge] = useState(String(existing?.forecastAge ?? DEFAULT_PENSION_AGE));
   const [monthlyIn, setMonthlyIn] = useState<number | null>(existing?.monthlyInMinor ?? null);
   const [growth, setGrowth] = useState(String(existing?.growthPct ?? DEFAULT_GROWTH_PCT));
+  const birthRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!focusPrediction) return;
+    birthRef.current?.closest('section')?.scrollIntoView({ block: 'start' });
+    birthRef.current?.focus({ preventScroll: true });
+  }, [focusPrediction]);
+
+  // Where back, cancel and save go: the page this was opened from.
+  const back = fromHeld && id ? { route: `/held/${id}`, label: 'Held apart' } : { route: '/accounts', label: 'Accounts' };
 
   if (!app) return null;
   if (id && !existing) {
     return (
       <div>
-        <button class="back-link" onClick={() => navigate('/accounts')}>
+        <button class="back-link" onClick={() => navigate(back.route)}>
           <Icon name="back" size={20} />
-          Accounts
+          {back.label}
         </button>
         <p class="empty">Account not found.</p>
       </div>
@@ -94,7 +107,8 @@ export function AccountForm({ id }: Props) {
         ...extras,
       }).state);
     }
-    navigate('/accounts');
+    // Back where it was opened from, unless it's no longer held apart.
+    navigate(fromHeld && HELD_ONLY_KINDS.includes(kind) ? back.route : '/accounts');
   };
 
   const setArchived = async (archived: boolean) => {
@@ -111,9 +125,9 @@ export function AccountForm({ id }: Props) {
 
   return (
     <div>
-      <button class="back-link" onClick={() => navigate('/accounts')}>
+      <button class="back-link" onClick={() => navigate(back.route)}>
         <Icon name="back" size={20} />
-        Accounts
+        {back.label}
       </button>
       <header class="page-header" style="padding-top:6px">
         <h1>{existing ? 'Edit account' : 'New account'}</h1>
@@ -194,66 +208,6 @@ export function AccountForm({ id }: Props) {
             <p class="field-hint">Optional. Add a date and Home works out the monthly amount.</p>
           </div>
         )}
-        {isHeld && (
-          <>
-            <label class="field">
-              <span>{kind === 'pension' ? 'Date of birth' : 'Child’s date of birth'}</span>
-              <input
-                type="date"
-                value={birthDate}
-                onInput={(e) => setBirthDate((e.target as HTMLInputElement).value)}
-              />
-              <p class="field-hint">
-                {kind === 'pension'
-                  ? 'Of whoever the pension is for. Optional: with it, the Held apart page predicts where this could get to.'
-                  : `Optional: with it, the Held apart page predicts where this could get to by their ${JUNIOR_ISA_AGE}th birthday, when it becomes theirs.`}
-              </p>
-            </label>
-            {kind === 'pension' && (
-              <label class="field">
-                <span>Predict up to age</span>
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min="1"
-                  max="120"
-                  value={forecastAge}
-                  onInput={(e) => setForecastAge((e.target as HTMLInputElement).value)}
-                />
-              </label>
-            )}
-            <label class="field">
-              <span>Paid in each month</span>
-              <MoneyInput
-                initial={monthlyIn}
-                symbol={currencySymbol(state.settings.currency)}
-                placeholder="Nothing"
-                ariaLabel="Paid in each month"
-                onChange={setMonthlyIn}
-                wide
-              />
-              {kind === 'pension' && (
-                <p class="field-hint">Yours and your employer’s together, as on your payslip.</p>
-              )}
-            </label>
-            <label class="field">
-              <span>Growth each year (%)</span>
-              <input
-                type="number"
-                inputMode="decimal"
-                min="0"
-                max="20"
-                step="0.5"
-                value={growth}
-                onInput={(e) => setGrowth((e.target as HTMLInputElement).value)}
-              />
-              <p class="field-hint">
-                Before inflation. {DEFAULT_GROWTH_PCT}% is the middle of what providers use; the prediction takes
-                off {INFLATION_PCT}% a year for inflation, so it’s in today’s money.
-              </p>
-            </label>
-          </>
-        )}
         {OWED_KINDS.includes(kind) && (
           <label class="field">
             <span>Pay off by</span>
@@ -292,11 +246,87 @@ export function AccountForm({ id }: Props) {
         )}
       </div>
 
+
+      {isHeld && (
+        <section class="group form-group">
+          <h2 class="group-label">Looking ahead</h2>
+          <div class="card">
+            <p class="form-intro">
+              Predicts where this could get to
+              {kind === 'pension' ? ' by the age you choose' : ` by their ${JUNIOR_ISA_AGE}th birthday, when it becomes theirs`}
+              , on the Held apart page. Only the date of birth is needed; the rest start from sensible defaults.
+            </p>
+            <label class="field">
+              <span>
+                {kind === 'pension' ? 'Date of birth' : 'Child’s date of birth'} <span class="field-tag needed">Needed</span>
+              </span>
+              <input
+                ref={birthRef}
+                type="date"
+                value={birthDate}
+                onInput={(e) => setBirthDate((e.target as HTMLInputElement).value)}
+              />
+              {kind === 'pension' && <p class="field-hint">Of whoever the pension is for.</p>}
+            </label>
+            {kind === 'pension' && (
+              <label class="field">
+                <span>
+                  Predict up to age <span class="field-tag">Optional</span>
+                </span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min="1"
+                  max="120"
+                  value={forecastAge}
+                  onInput={(e) => setForecastAge((e.target as HTMLInputElement).value)}
+                />
+                <p class="field-hint">{DEFAULT_PENSION_AGE} unless you change it.</p>
+              </label>
+            )}
+            <label class="field">
+              <span>
+                Paid in each month <span class="field-tag">Optional</span>
+              </span>
+              <MoneyInput
+                initial={monthlyIn}
+                symbol={currencySymbol(state.settings.currency)}
+                placeholder="Nothing"
+                ariaLabel="Paid in each month"
+                onChange={setMonthlyIn}
+                wide
+              />
+              <p class="field-hint">
+                {kind === 'pension' ? 'Yours and your employer’s together, as on your payslip. ' : ''}
+                Leave empty if nothing more goes in.
+              </p>
+            </label>
+            <label class="field">
+              <span>
+                Growth each year (%) <span class="field-tag">Optional</span>
+              </span>
+              <input
+                type="number"
+                inputMode="decimal"
+                min="0"
+                max="20"
+                step="0.5"
+                value={growth}
+                onInput={(e) => setGrowth((e.target as HTMLInputElement).value)}
+              />
+              <p class="field-hint">
+                Before inflation. {DEFAULT_GROWTH_PCT}% is the middle of what providers use; the prediction takes
+                off {INFLATION_PCT}% a year for inflation, so it’s in today’s money.
+              </p>
+            </label>
+          </div>
+        </section>
+      )}
       <div class="stack" style="margin-top:20px">
         <button class="btn-primary btn-big" disabled={!name.trim()} onClick={() => void save()}>
           {existing ? 'Save changes' : 'Add account'}
         </button>
-        <button class="btn-big btn-quiet" onClick={() => navigate('/accounts')}>
+        <button class="btn-big btn-quiet" onClick={() => navigate(back.route)}>
           Cancel
         </button>
       </div>
