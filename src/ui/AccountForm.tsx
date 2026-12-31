@@ -7,6 +7,7 @@ import { ACCOUNT_KIND_LABELS, HELD_ONLY_KINDS, OWED_KINDS, POT_KINDS } from '../
 import { DEFAULT_GROWTH_PCT, DEFAULT_PENSION_AGE, INFLATION_PCT, JUNIOR_ISA_AGE, monthlyPaidIn } from '../logic/projection';
 import { formatMoneyWhole } from '../logic/money';
 import { MoneyInput } from './components/MoneyInput';
+import { DateInput } from './components/DateInput';
 import { currencySymbol } from '../logic/money';
 import { navigate } from '../router';
 import { Icon } from './components/Icon';
@@ -208,13 +209,7 @@ export function AccountForm({ id, fromHeld = false, focusPrediction = false }: P
                 onChange={setGoalMinor}
                 wide
               />
-              <input
-                type="date"
-                aria-label="Reach the goal by"
-                value={goalDate}
-                disabled={goalMinor === null}
-                onInput={(e) => setGoalDate((e.target as HTMLInputElement).value)}
-              />
+              <DateInput label="Reach the goal by" value={goalDate} disabled={goalMinor === null} onChange={setGoalDate} />
             </div>
             <p class="field-hint">Optional. Add a date and Home works out the monthly amount.</p>
           </div>
@@ -222,24 +217,14 @@ export function AccountForm({ id, fromHeld = false, focusPrediction = false }: P
         {OWED_KINDS.includes(kind) && (
           <label class="field">
             <span>Pay off by</span>
-            <input
-              type="date"
-              aria-label="Pay off by"
-              value={goalDate}
-              onInput={(e) => setGoalDate((e.target as HTMLInputElement).value)}
-            />
+            <DateInput label="Pay off by" value={goalDate} onChange={setGoalDate} />
             <p class="field-hint">Optional. Home shows the monthly amount it takes, in this account's card.</p>
           </label>
         )}
         {kind === 'credit_card' && (
           <label class="field">
             <span>0% deal ends</span>
-            <input
-              type="date"
-              aria-label="0% deal ends"
-              value={promoEndsOn}
-              onInput={(e) => setPromoEndsOn((e.target as HTMLInputElement).value)}
-            />
+            <DateInput label="0% deal ends" value={promoEndsOn} onChange={setPromoEndsOn} />
             <p class="field-hint">Optional. You can get a reminder 30, 7 and 1 days before.</p>
           </label>
         )}
@@ -271,11 +256,11 @@ export function AccountForm({ id, fromHeld = false, focusPrediction = false }: P
               <span>
                 {kind === 'pension' ? 'Date of birth' : 'Child’s date of birth'} <span class="field-tag needed">Needed</span>
               </span>
-              <input
-                ref={birthRef}
-                type="date"
+              <DateInput
+                label={kind === 'pension' ? 'Date of birth' : 'Child’s date of birth'}
                 value={birthDate}
-                onInput={(e) => setBirthDate((e.target as HTMLInputElement).value)}
+                onChange={setBirthDate}
+                inputRef={birthRef}
               />
               {kind === 'pension' && <p class="field-hint">Of whoever the pension is for.</p>}
             </label>
