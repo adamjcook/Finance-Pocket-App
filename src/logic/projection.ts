@@ -39,6 +39,12 @@ export interface Projection {
   growthPct: number;
 }
 
+/** An estimate shouldn't look exact: to the nearest £1,000, or £100 under £10,000. */
+export function roughly(minor: number): number {
+  const step = minor >= 10000_00 ? 1000_00 : 100_00;
+  return Math.round(minor / step) * step;
+}
+
 /** The date someone born on `birth` (YYYY-MM-DD) turns `age`. A 29 Feb birthday falls on 1 Mar in other years. */
 export function birthdayAt(birth: string, age: number): string {
   const [y, m, d] = birth.split('-').map(Number);
