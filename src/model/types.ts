@@ -48,6 +48,18 @@ export interface Account extends Meta {
   goalDate?: string | null;
   /** Credit cards: date (YYYY-MM-DD) the 0% deal ends; null = none. */
   promoEndsOn?: string | null;
+  /**
+   * Pensions and Junior ISAs: what the prediction of where it could get to
+   * runs on (logic/projection.ts). The holder's date of birth (YYYY-MM-DD;
+   * the child's, for a Junior ISA), and for a pension the age to predict up
+   * to (a Junior ISA always runs to 18). Null/absent = no prediction.
+   */
+  birthDate?: string | null;
+  forecastAge?: number | null;
+  /** What's paid in each month, in minor units (a pension: employee + employer). */
+  monthlyInMinor?: number | null;
+  /** Assumed yearly growth before inflation, in percent; null = the default 5%. */
+  growthPct?: number | null;
 }
 
 export interface AliasEpoch {
@@ -310,6 +322,8 @@ export const OWED_KINDS: AccountKind[] = ['credit_card', 'loan'];
 export const PENSION_KINDS: AccountKind[] = ['pension'];
 /** Children's accounts: their own card, left out of net worth (it's their money). */
 export const JUNIOR_KINDS: AccountKind[] = ['junior_isa'];
+/** Pensions and Junior ISAs: held apart from net worth, with a prediction. */
+export const HELD_ONLY_KINDS: AccountKind[] = [...PENSION_KINDS, ...JUNIOR_KINDS];
 /** Kinds that can have a target to save up to (a "pot" goal). */
 export const POT_KINDS: AccountKind[] = [...GROWTH_KINDS, ...PENSION_KINDS, ...JUNIOR_KINDS];
 /** Every kind that's money held rather than owed, with its own Home card. */

@@ -1,12 +1,19 @@
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { formatDay, type SeriesPoint } from '../../logic/progress';
-import { formatMoney, formatMoneyCompact } from '../../logic/money';
+import { formatMoney, formatMoneyCompact, formatMoneyWhole } from '../../logic/money';
 
 interface Props {
   series: SeriesPoint[];
   currency: string;
   color: string;
   height?: number;
+  /**
+   * A prediction rather than history: a low/high range per point, shaded
+   * behind a dashed line, read out in whole pounds with the range.
+   */
+  band?: { low: number; high: number }[];
+  /** Replaces the end date under the chart (e.g. "29 Aug 2064 · age 66"). */
+  endLabel?: string;
 }
 
 const W = 320;
@@ -33,7 +40,7 @@ function widestDays(day: string): string[] {
  * A swipe that starts on the chart still scrolls the page; a mouse reads out
  * days immediately on click-and-drag.
  */
-export function Chart({ series, currency, color, height = 110 }: Props) {
+export function Chart({ series, currency, color, height = 110, band, endLabel }: Props) {
   const [picked, setPicked] = useState<number | null>(null);
   const gradientId = `chart-fill-${useId()}`;
   const svgRef = useRef<SVGSVGElement>(null);
@@ -122,8 +129,8 @@ export function Chart({ series, currency, color, height = 110 }: Props) {
 
   const LABEL_BAND = 16; // reserved row above the plot so labels never hit the line
   const values = series.map((p) => p.value);
-  const max = Math.max(...values);
-  const min = Math.min(...values);
+  const max = Math.max(...values, ...(band ?? []).map((b) => b.high));
+  const min = Math.min(...values, ...(band ?? []).map((b) => b.low));
   const pad = Math.max((max - min) * 0.1, 1);
   const top = max + pad;
   // A series that never goes negative never gets an axis below zero.
@@ -134,6 +141,17 @@ export function Chart({ series, currency, color, height = 110 }: Props) {
   const floor = LABEL_BAND + height;
   const line = series.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join('');
   const area = `${line}L${W},${floor}L0,${floor}Z`;
+  // The range: along the highs, then back along the lows.
+  const bandPath = band
+    ? band.map((b, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(b.high).toFixed(1)}`).join('') +
+      band
+        .map((b, i) => [i, b] as const)
+        .reverse()
+        .map(([i, b]) => `L${x(i).toFixed(1)},${y(b.low).toFixed(1)}`)
+        .join('') +
+      'Z'
+    : null;
+  const money = (v: number) => (band ? formatMoneyWhole(v, currency) : formatMoney(v, currency));
 
   // Mouse (and pen): read out immediately on press, follow while held. Touch
   // is handled by the hold-to-activate listeners above.
@@ -168,7 +186,10 @@ export function Chart({ series, currency, color, height = 110 }: Props) {
             ))}
             <span>{formatDay(pickedPoint.day)}</span>
           </span>
-          {`: ${formatMoney(pickedPoint.value, currency)}`}
+          {`: ${money(pickedPoint.value)}`}
+          {band && picked! > 0 && (
+            <span class="chart-tooltip-range">{` (${formatMoneyCompact(band[picked!].low, currency)}–${formatMoneyCompact(band[picked!].high, currency)})`}</span>
+          )}
         </p>
       )}
       <svg
@@ -176,7 +197,7 @@ export function Chart({ series, currency, color, height = 110 }: Props) {
         role="img"
         aria-label={
           series.length
-            ? `Chart from ${formatDay(series[0].day)}, ${formatMoney(series[0].value, currency)}, to ${formatDay(series[series.length - 1].day)}, ${formatMoney(series[series.length - 1].value, currency)}`
+            ? `${band ? 'Prediction' : 'Chart'} from ${formatDay(series[0].day)}, ${money(series[0].value)}, to ${endLabel ?? formatDay(series[series.length - 1].day)}, ${money(series[series.length - 1].value)}${band ? `, between ${money(band[band.length - 1].low)} and ${money(band[band.length - 1].high)}` : ''}`
             : 'No history yet'
         }
         viewBox={`0 0 ${W} ${LABEL_BAND + height + 18}`}
@@ -202,7 +223,11 @@ export function Chart({ series, currency, color, height = 110 }: Props) {
             stroke-width="1"
           />
         ))}
-        <path d={area} fill={`url(#${gradientId})`} />
+        {bandPath ? (
+          <path d={bandPath} fill={color} style="fill-opacity: calc(var(--chart-fill) * 0.7)" />
+        ) : (
+          <path d={area} fill={`url(#${gradientId})`} />
+        )}
         <path
           d={line}
           fill="none"
@@ -210,6 +235,7 @@ export function Chart({ series, currency, color, height = 110 }: Props) {
           stroke-width="2.25"
           stroke-linejoin="round"
           stroke-linecap="round"
+          stroke-dasharray={band ? '5 5' : undefined}
           vector-effect="non-scaling-stroke"
         />
         <circle cx={x(series.length - 1)} cy={y(values[values.length - 1])} r="7" fill={color} opacity="0.2" />
@@ -232,11 +258,13 @@ export function Chart({ series, currency, color, height = 110 }: Props) {
           {formatDay(series[0].day)}
         </text>
         <text x={W} y={floor + 14} fill="var(--text-3)" font-size="10" font-weight="500" text-anchor="end">
-          {formatDay(series[series.length - 1].day)}
+          {endLabel ?? formatDay(series[series.length - 1].day)}
         </text>
-        <text x={W} y="10" fill="var(--text-3)" font-size="10" font-weight="500" text-anchor="end">
-          High {formatMoneyCompact(max, currency)}
-        </text>
+        {!band && (
+          <text x={W} y="10" fill="var(--text-3)" font-size="10" font-weight="500" text-anchor="end">
+            High {formatMoneyCompact(max, currency)}
+          </text>
+        )}
       </svg>
     </div>
   );

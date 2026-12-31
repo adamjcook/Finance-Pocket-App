@@ -49,10 +49,17 @@ export function buildMockPayload(): SyncPayload {
         goalDate: day(-300).slice(0, 10),
       },
       account('mock-iv-1', 'Vanguard ISA', 'Vanguard', 'investment', 'joint'),
-      account('mock-pn-1', 'Private Pension', 'Aviva', 'pension', 'A'),
+      {
+        ...account('mock-pn-1', 'Private Pension', 'Aviva', 'pension', 'A'),
+        birthDate: '1994-03-12',
+        forecastAge: 66,
+        monthlyInMinor: 350_00,
+      },
       {
         ...account('mock-jisa-1', "Ellie's Junior ISA", 'Hargreaves Lansdown', 'junior_isa', 'joint'),
         goalMinor: 10000_00,
+        birthDate: '2023-09-01',
+        monthlyInMinor: 50_00,
       },
     ],
     aliases: [],

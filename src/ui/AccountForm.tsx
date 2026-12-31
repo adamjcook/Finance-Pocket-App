@@ -3,7 +3,8 @@ import { useApp, mutate, getStore } from '../model/store';
 import { partnerName } from './names';
 import { addAccount, updateAccount } from '../model/repo';
 import type { AccountKind, Owner } from '../model/types';
-import { ACCOUNT_KIND_LABELS, OWED_KINDS, POT_KINDS } from '../model/types';
+import { ACCOUNT_KIND_LABELS, HELD_ONLY_KINDS, OWED_KINDS, POT_KINDS } from '../model/types';
+import { DEFAULT_GROWTH_PCT, DEFAULT_PENSION_AGE, INFLATION_PCT, JUNIOR_ISA_AGE } from '../logic/projection';
 import { MoneyInput } from './components/MoneyInput';
 import { currencySymbol } from '../logic/money';
 import { navigate } from '../router';
@@ -25,6 +26,11 @@ export function AccountForm({ id }: Props) {
   const [goalMinor, setGoalMinor] = useState<number | null>(existing?.goalMinor ?? null);
   const [goalDate, setGoalDate] = useState(existing?.goalDate ?? '');
   const [promoEndsOn, setPromoEndsOn] = useState(existing?.promoEndsOn ?? '');
+  // Pensions and Junior ISAs: what the "Looking ahead" prediction runs on.
+  const [birthDate, setBirthDate] = useState(existing?.birthDate ?? '');
+  const [forecastAge, setForecastAge] = useState(String(existing?.forecastAge ?? DEFAULT_PENSION_AGE));
+  const [monthlyIn, setMonthlyIn] = useState<number | null>(existing?.monthlyInMinor ?? null);
+  const [growth, setGrowth] = useState(String(existing?.growthPct ?? DEFAULT_GROWTH_PCT));
 
   if (!app) return null;
   if (id && !existing) {
@@ -41,6 +47,20 @@ export function AccountForm({ id }: Props) {
   const { state } = app;
   const partner = partnerName(state.settings, app.device.me);
 
+  const isHeld = HELD_ONLY_KINDS.includes(kind);
+  /** The prediction's settings, kept only on pensions and Junior ISAs. Blank or odd numbers fall back to the defaults. */
+  const predictionFields = () => {
+    if (!isHeld) return { birthDate: null, forecastAge: null, monthlyInMinor: null, growthPct: null };
+    const age = Math.round(Number(forecastAge));
+    const pct = Number(growth.replace('%', '').trim());
+    return {
+      birthDate: birthDate || null,
+      forecastAge: kind === 'pension' && forecastAge.trim() && age > 0 && age <= 120 ? age : null,
+      monthlyInMinor: monthlyIn !== null && monthlyIn > 0 ? monthlyIn : null,
+      growthPct: growth.trim() && Number.isFinite(pct) && pct >= 0 && pct <= 20 ? pct : null,
+    };
+  };
+
   const save = async () => {
     if (!name.trim()) return;
     const { device } = getStore();
@@ -52,6 +72,7 @@ export function AccountForm({ id }: Props) {
       // Pots: the date to reach the target by. Cards/loans: the date to pay off by.
       goalDate: isPot ? (goalMinor !== null ? goalDate || null : null) : OWED_KINDS.includes(kind) ? goalDate || null : null,
       promoEndsOn: kind === 'credit_card' ? promoEndsOn || null : null,
+      ...predictionFields(),
     };
     if (existing) {
       await mutate((s) =>
@@ -172,6 +193,66 @@ export function AccountForm({ id }: Props) {
             </div>
             <p class="field-hint">Optional. Add a date and Home works out the monthly amount.</p>
           </div>
+        )}
+        {isHeld && (
+          <>
+            <label class="field">
+              <span>{kind === 'pension' ? 'Date of birth' : 'Child’s date of birth'}</span>
+              <input
+                type="date"
+                value={birthDate}
+                onInput={(e) => setBirthDate((e.target as HTMLInputElement).value)}
+              />
+              <p class="field-hint">
+                {kind === 'pension'
+                  ? 'Of whoever the pension is for. Optional: with it, the Held apart page predicts where this could get to.'
+                  : `Optional: with it, the Held apart page predicts where this could get to by their ${JUNIOR_ISA_AGE}th birthday, when it becomes theirs.`}
+              </p>
+            </label>
+            {kind === 'pension' && (
+              <label class="field">
+                <span>Predict up to age</span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min="1"
+                  max="120"
+                  value={forecastAge}
+                  onInput={(e) => setForecastAge((e.target as HTMLInputElement).value)}
+                />
+              </label>
+            )}
+            <label class="field">
+              <span>Paid in each month</span>
+              <MoneyInput
+                initial={monthlyIn}
+                symbol={currencySymbol(state.settings.currency)}
+                placeholder="Nothing"
+                ariaLabel="Paid in each month"
+                onChange={setMonthlyIn}
+                wide
+              />
+              {kind === 'pension' && (
+                <p class="field-hint">Yours and your employer’s together, as on your payslip.</p>
+              )}
+            </label>
+            <label class="field">
+              <span>Growth each year (%)</span>
+              <input
+                type="number"
+                inputMode="decimal"
+                min="0"
+                max="20"
+                step="0.5"
+                value={growth}
+                onInput={(e) => setGrowth((e.target as HTMLInputElement).value)}
+              />
+              <p class="field-hint">
+                Before inflation. {DEFAULT_GROWTH_PCT}% is the middle of what providers use; the prediction takes
+                off {INFLATION_PCT}% a year for inflation, so it’s in today’s money.
+              </p>
+            </label>
+          </>
         )}
         {OWED_KINDS.includes(kind) && (
           <label class="field">
