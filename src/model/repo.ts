@@ -244,6 +244,155 @@ export function aliasSeries(state: SyncedState, alias: Alias, today: string): Se
   return combinedDailySeries(virtual, today);
 }
 
+// ---- names that stay across a bank switch ----
+//
+// An alias is the name a card or pot keeps when it moves bank ("Main card").
+// Wherever an account is named, the alias wins; the bank becomes the small
+// line underneath. So the couple name a role once, and a switch never asks
+// them to type it again.
+
+/** What to call an account: its alias if it has one, else its own name. */
+export function roleName(state: SyncedState, account: Account): string {
+  return aliasForAccount(state, account.id)?.name ?? account.name;
+}
+
+/** The small line under a name: the bank, or the account's own name when it's under an alias and no bank is set. */
+export function bankLabel(state: SyncedState, account: Account): string {
+  const alias = aliasForAccount(state, account.id);
+  if (!alias) return account.institution;
+  return account.institution || (account.name !== alias.name ? account.name : '');
+}
+
+/** Every account an account's alias has been at, oldest first; just the account itself without one. */
+export function lineage(state: SyncedState, accountId: UUID): UUID[] {
+  const alias = aliasForAccount(state, accountId);
+  if (!alias) return [accountId];
+  const ids = [...alias.history].sort((a, b) => a.from.localeCompare(b.from)).map((e) => e.accountId);
+  return [...new Set([...ids, accountId])];
+}
+
+/** True when an account was moved on from: an alias went on to another account after it. */
+export function wasSwitchedFrom(state: SyncedState, accountId: UUID): boolean {
+  return state.aliases.some((al) => {
+    if (al.archived) return false;
+    const steps = [...al.history].sort((a, b) => a.from.localeCompare(b.from));
+    const i = steps.findIndex((e) => e.accountId === accountId);
+    return i >= 0 && steps.slice(i + 1).some((e) => e.accountId !== accountId);
+  });
+}
+
+export interface SwitchInput {
+  /** The name that stays (the alias's), e.g. "Main card". */
+  name: string;
+  /** The new bank or provider. */
+  institution: string;
+  /** What the new account holds or owes today; null leaves it without a reading. */
+  openingBalance: number | null;
+  /** A credit card's new 0% end date, if any. */
+  promoEndsOn: string | null;
+  /** Move to an account that's already been added, instead of making a new one. */
+  existingAccountId?: UUID | null;
+}
+
+export interface SwitchResult {
+  state: SyncedState;
+  /** Enough to put everything back (see undoSwitch). */
+  undo: { oldId: UUID; newId: UUID; createdAccount: boolean; aliasId: UUID; createdAlias: boolean; voidIds: UUID[] };
+}
+
+/**
+ * Move an account to a new bank in one go: the new account (made here, or one
+ * already added) takes over its owner, goal and prediction settings; the name
+ * that stays follows it, with the chart's history; the old account is archived
+ * at the same moment, so nothing is counted twice and its going to zero is a
+ * transfer, never "paid off".
+ */
+export function switchBank(state: SyncedState, ctx: Ctx, oldId: UUID, input: SwitchInput): SwitchResult {
+  const old = state.accounts.find((a) => a.id === oldId);
+  if (!old) throw new Error('No such account');
+  const now = ctx.now ?? new Date().toISOString();
+  const at = { ...ctx, now };
+  const carried = {
+    owner: old.owner,
+    goalMinor: old.goalMinor ?? null,
+    goalDate: old.goalDate ?? null,
+    birthDate: old.birthDate ?? null,
+    forecastAge: old.forecastAge ?? null,
+    monthlyInMinor: old.monthlyInMinor ?? null,
+    paidInMinor: old.paidInMinor ?? null,
+    paidInPer: old.paidInPer ?? null,
+    taxRelief: old.taxRelief ?? null,
+    growthPct: old.growthPct ?? null,
+  };
+  let next = state;
+  let newId: UUID;
+  let createdAccount = false;
+  let voidIds: UUID[] = [];
+  if (input.existingAccountId) {
+    newId = input.existingAccountId;
+    const target = state.accounts.find((a) => a.id === newId)!;
+    // Fill in only what the account hasn't got of its own.
+    const fill: Partial<Account> = {};
+    for (const [k, v] of Object.entries(carried) as [keyof typeof carried, unknown][]) {
+      if (k !== 'owner' && (target[k] == null) && v != null) (fill as Record<string, unknown>)[k] = v;
+    }
+    if (input.promoEndsOn) fill.promoEndsOn = input.promoEndsOn;
+    next = updateAccount(next, at, newId, fill as Parameters<typeof updateAccount>[3]);
+  } else {
+    const made = addAccount(next, at, {
+      name: input.name,
+      institution: input.institution,
+      kind: old.kind,
+      openingBalance: input.openingBalance,
+      promoEndsOn: old.kind === 'credit_card' ? input.promoEndsOn : null,
+      ...carried,
+    });
+    next = made.state;
+    newId = made.account.id;
+    createdAccount = true;
+    voidIds = next.snapshots.filter((s) => s.accountId === newId).map((s) => s.id);
+  }
+  let alias = aliasForAccount(next, oldId);
+  let createdAlias = false;
+  if (!alias) {
+    next = addAlias(next, at, input.name, oldId);
+    alias = next.aliases[next.aliases.length - 1];
+    createdAlias = true;
+  } else if (alias.name !== input.name) {
+    next = updateAlias(next, at, alias.id, { name: input.name });
+  }
+  next = repointAlias(next, at, alias.id, newId);
+  next = updateAccount(next, at, oldId, { archived: true });
+  return { state: next, undo: { oldId, newId, createdAccount, aliasId: alias.id, createdAlias, voidIds } };
+}
+
+/**
+ * Put a switch back as it was: the old account restored, the alias back on it
+ * (or gone, if the switch made it), and a new account the switch made
+ * archived with its reading voided, so it counts for nothing.
+ */
+export function undoSwitch(state: SyncedState, ctx: Ctx, undo: SwitchResult['undo']): SyncedState {
+  let next = updateAccount(state, ctx, undo.oldId, { archived: false });
+  if (undo.createdAlias) {
+    next = updateAlias(next, ctx, undo.aliasId, { archived: true });
+  } else {
+    const meta = stamp(ctx);
+    next = {
+      ...next,
+      aliases: next.aliases.map((al) => {
+        if (al.id !== undo.aliasId) return al;
+        const history = al.history.slice(0, -1);
+        return { ...al, history, accountId: history[history.length - 1]?.accountId ?? undo.oldId, ...meta };
+      }),
+    };
+  }
+  if (undo.createdAccount) {
+    next = updateAccount(next, ctx, undo.newId, { archived: true });
+    for (const id of undo.voidIds) next = voidSnapshot(next, ctx, id);
+  }
+  return next;
+}
+
 /**
  * One-off move of the retired Settings goals onto accounts: "clear the cards
  * by" / "clear the loans by" become each active card's / loan's own pay-off

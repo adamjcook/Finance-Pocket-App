@@ -19,9 +19,9 @@ offline. The two phones stay in sync by literally showing each other QR codes.
 
 - *Fast balance updates*: on the Accounts page, tap **Update** and every
   account becomes an input — type the new figures for what's changed, hit save.
-- *Aliases for bank-switchers*: create an alias like "Main Savings" and point it at whichever
-  real account currently plays that role. When you switch banks, add the new account and
-  re-point the alias — its history and chart carry straight on, and the old account is archived.
+- *Made for bank-switchers*: open an account and choose **Move to a new bank**. It keeps its
+  name (say, "Main card"), owner, goal and chart, the bank underneath changes, and the old
+  account is archived. There's an Undo, and a balance transfer never counts as "paid off".
 - *Goals on each account*: give a savings pot (say, the wedding fund) a target and date,
   or a card or loan a date to pay it off by; Home's Goals card shows the progress and the
   monthly amount each one takes.

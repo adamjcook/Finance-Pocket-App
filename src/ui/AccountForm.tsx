@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useApp, mutate, getStore } from '../model/store';
 import { partnerName } from './names';
-import { addAccount, updateAccount } from '../model/repo';
+import { addAccount, aliasForAccount, updateAccount, updateAlias } from '../model/repo';
 import type { AccountKind, Owner } from '../model/types';
 import { ACCOUNT_KIND_LABELS, HELD_ONLY_KINDS, OWED_KINDS, POT_KINDS } from '../model/types';
 import { DEFAULT_GROWTH_PCT, DEFAULT_PENSION_AGE, INFLATION_PCT, JUNIOR_ISA_AGE, monthlyPaidIn } from '../logic/projection';
@@ -23,8 +23,10 @@ interface Props {
 export function AccountForm({ id, fromHeld = false, focusPrediction = false }: Props) {
   const app = useApp();
   const existing = id ? app?.state.accounts.find((a) => a.id === id) : undefined;
+  // A name kept across bank switches: the Name field edits that, not the account's own.
+  const alias = existing && app ? aliasForAccount(app.state, existing.id) : undefined;
 
-  const [name, setName] = useState(existing?.name ?? '');
+  const [name, setName] = useState(alias?.name ?? existing?.name ?? '');
   const [institution, setInstitution] = useState(existing?.institution ?? '');
   const [kind, setKind] = useState<AccountKind>(existing?.kind ?? 'credit_card');
   const [owner, setOwner] = useState<Owner>(existing?.owner ?? 'joint');
@@ -100,15 +102,16 @@ export function AccountForm({ id, fromHeld = false, focusPrediction = false }: P
       ...predictionFields(),
     };
     if (existing) {
-      await mutate((s) =>
-        updateAccount(s, ctx, existing.id, {
-          name: name.trim(),
+      await mutate((s) => {
+        const next = updateAccount(s, ctx, existing.id, {
+          ...(alias ? {} : { name: name.trim() }),
           institution: institution.trim(),
           kind,
           owner,
           ...extras,
-        }),
-      );
+        });
+        return alias && alias.name !== name.trim() ? updateAlias(next, ctx, alias.id, { name: name.trim() }) : next;
+      });
     } else {
       await mutate((s) => addAccount(s, ctx, {
         name: name.trim(),
@@ -151,9 +154,15 @@ export function AccountForm({ id, fromHeld = false, focusPrediction = false }: P
           <input
             value={name}
             onInput={(e) => setName((e.target as HTMLInputElement).value)}
-            placeholder="e.g. Barclaycard, Marcus saver"
+            placeholder="e.g. Main card, Holiday pot"
             autofocus={!existing}
           />
+          {alias && (
+            <p class="field-hint">
+              Stays the same when you move banks
+              {alias.history.length > 1 ? `; it’s been at ${alias.history.length} so far, all in one chart.` : '.'}
+            </p>
+          )}
         </label>
         <label class="field">
           <span>Bank or provider</span>
@@ -200,7 +209,7 @@ export function AccountForm({ id, fromHeld = false, focusPrediction = false }: P
         {POT_KINDS.includes(kind) && (
           <div class="field">
             <span class="field-label">Goal for this pot</span>
-            <div class="row" style="gap:8px">
+            <div class="goal-inputs">
               <MoneyInput
                 initial={goalMinor}
                 symbol={currencySymbol(state.settings.currency)}
@@ -372,6 +381,21 @@ export function AccountForm({ id, fromHeld = false, focusPrediction = false }: P
         </button>
       </div>
 
+      {existing && !existing.archived && (
+        <section class="group" style="margin-top:30px">
+          <div class="list">
+            <a href={`#/accounts/${existing.id}/switch`} class="list-row tappable btn-row move-row">
+              <Icon name="move" />
+              <span class="grow">
+                Move to a new bank
+                <span class="row-sub">For a balance transfer or a new provider. Keeps its name, goal and chart.</span>
+              </span>
+              <Icon name="chevron" size={18} class="row-chevron" />
+            </a>
+          </div>
+        </section>
+      )}
+
       {existing && (
         <section class="group" style="margin-top:30px">
           <button
@@ -383,7 +407,7 @@ export function AccountForm({ id, fromHeld = false, focusPrediction = false }: P
           <p class="group-footer">
             {existing.archived
               ? 'This account is archived. Its history still counts up to the point it was archived.'
-              : `Closed this account? Archiving hides it; its history still counts up to today, and it stays synced to ${partner ? `${partner}’s` : 'your partner’s'} phone.`}
+              : `Closed it for good? Archiving hides it; its history still counts up to today, and it stays synced to ${partner ? `${partner}’s` : 'your partner’s'} phone. Moving to a new bank instead? Use the option above.`}
           </p>
         </section>
       )}

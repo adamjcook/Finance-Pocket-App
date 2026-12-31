@@ -49,7 +49,7 @@ async function addAccount(
   owner?: string,
 ) {
   await page.goto('.#/accounts/new');
-  await page.getByPlaceholder('e.g. Barclaycard, Marcus saver').fill(name);
+  await page.getByPlaceholder('e.g. Main card, Holiday pot').fill(name);
   await page.locator('select').first().selectOption({ label: kind });
   if (owner) {
     await page.getByRole('group', { name: 'Whose is it?' }).getByRole('button', { name: owner }).click();
@@ -248,28 +248,37 @@ test('two phones converge through a full QR-frame sync round trip', async ({ bro
   await contextB.close();
 });
 
-test('alias survives switching banks', async ({ page }) => {
+test('moving an account to a new bank keeps its name and chart, and can be undone', async ({ page }) => {
   await completeSetup(page, 'Adam', 'Sam');
-  await addAccount(page, 'Old Bank Saver', 'Savings', '1200');
-  await addAccount(page, 'Shiny New Saver', 'Savings', null);
+  await addAccount(page, 'Main Savings', 'Savings', '1200');
 
-  await page.goto('.#/aliases');
-  await page.getByPlaceholder(/Main Savings/).fill('Main Savings');
-  await page.locator('select').selectOption({ label: 'Old Bank Saver' });
-  await page.getByRole('button', { name: 'Create alias' }).click();
-  await expect(page.getByText('currently: Old Bank Saver')).toBeVisible();
+  const move = async () => {
+    await page.goto('.#/accounts');
+    await page.locator('.account-row', { hasText: 'Main Savings' }).click();
+    await page.getByRole('link', { name: /Move to a new bank/ }).click();
+    await page.getByLabel('New bank or provider').fill('Chip');
+    await page.getByRole('button', { name: 'Move to Chip' }).click();
+  };
 
-  // Switch banks: re-point the alias; the old account is archived automatically
-  await page.getByRole('button', { name: 'Switch account' }).click();
-  await page.getByRole('button', { name: /Shiny New Saver/ }).click();
-  await expect(page.getByText('currently: Shiny New Saver')).toBeVisible();
-  await expect(page.getByText('History: Old Bank Saver → Shiny New Saver')).toBeVisible();
+  // One step: the name stays, the new bank is the line under it, the balance carries over.
+  await move();
+  await expect(page.getByRole('status')).toContainText('Main Savings moved to Chip.');
+  const row = page.locator('.account-row', { hasText: 'Main Savings' });
+  await expect(row).toHaveCount(1);
+  await expect(row.locator('.meta-text')).toHaveText('Chip');
+  await expect(row.locator('.balance')).toHaveText('£1,200.00');
 
-  // The alias chip follows the new account; the old one is archived
-  await page.goto('.#/accounts');
-  const newRow = page.locator('.account-row', { hasText: 'Shiny New Saver' });
-  await expect(newRow.getByText('Main Savings')).toBeVisible();
-  await expect(page.getByText('Old Bank Saver')).toBeHidden();
+  // Undo puts it back as it was.
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(row).toHaveCount(1);
+  await expect(row.locator('.meta-text')).toHaveText('Savings');
+  await expect(page.getByText('Bank switches')).toBeHidden();
+
+  // Moved again, it's listed under Bank switches with where it's been.
+  await move();
+  await page.getByRole('link', { name: /Bank switches/ }).click();
+  await expect(page.getByText('Now at Chip')).toBeVisible();
+  await expect(page.getByText('Main Savings → Chip')).toBeVisible();
 });
 
 test('light mode is opt-in, applies live, and persists across a reload', async ({ page }) => {
@@ -479,7 +488,14 @@ test('pot goals on Home, 0% deal and stale-balance pills, and the Reminders sect
   await expect(page.getByRole('heading', { name: 'Edit account' })).toBeVisible();
   await page.getByPlaceholder('No goal').fill('10000');
   const nextYear = new Date().getUTCFullYear() + 1;
-  await page.getByLabel('Reach the goal by').fill(`${nextYear}-06-01`);
+  await page.getByLabel('Reach the goal by', { exact: true }).fill(`${nextYear}-06-01`);
+  // Amount and date share the row: neither overlaps, nor spills out of the card.
+  const amountBox = (await page.getByLabel('Goal amount').boundingBox())!;
+  const dateBox = (await page.getByLabel('Reach the goal by', { exact: true }).boundingBox())!;
+  const cardBox = (await page.locator('.card').first().boundingBox())!;
+  expect(dateBox.width).toBeGreaterThan(150);
+  expect(dateBox.y >= amountBox.y + amountBox.height || dateBox.x >= amountBox.x + amountBox.width).toBe(true);
+  expect(dateBox.x + dateBox.width).toBeLessThanOrEqual(cardBox.x + cardBox.width);
   await page.getByRole('button', { name: 'Save changes' }).click();
   // Saving returns to Accounts once stored — wait for that before moving on.
   await expect(page.getByRole('heading', { name: 'Accounts' })).toBeVisible();
@@ -496,7 +512,7 @@ test('pot goals on Home, 0% deal and stale-balance pills, and the Reminders sect
 
   // A card with a 0% deal shows when it ends.
   await page.goto('.#/accounts/new');
-  await page.getByPlaceholder('e.g. Barclaycard, Marcus saver').fill('M&S Card');
+  await page.getByPlaceholder('e.g. Main card, Holiday pot').fill('M&S Card');
   await page.locator('select').first().selectOption({ label: 'Credit card' });
   await page.getByLabel('0% deal ends').fill(`${nextYear}-03-01`);
   await page.getByPlaceholder('0.00').fill('800');

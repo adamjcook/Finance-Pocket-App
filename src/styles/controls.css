@@ -426,8 +426,23 @@ label.field > span:first-child,
   min-width: 0;
 }
 
-.row > .date-input {
-  flex: 1;
+/* Edit account → Goal for this pot: an amount and a date side by side. The
+   date gets the larger share, as it needs room for dd/mm/yyyy and its ×; on a
+   very narrow screen it drops below rather than being squashed. */
+.goal-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.goal-inputs > .money-input {
+  flex: 2 1 100px;
+  width: auto;
+  min-width: 0;
+}
+
+.goal-inputs > .date-input {
+  flex: 3 1 164px;
 }
 
 .date-input input {
@@ -463,4 +478,29 @@ label.field > span:first-child,
 
 .date-input input:disabled ~ .date-icon {
   opacity: 0.4;
+}
+
+/* Move to a new bank: what the new account takes over, as a quiet list. */
+.carried {
+  margin-top: 18px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  font-size: var(--fs-footnote);
+  color: var(--text-2);
+}
+
+.carried-title {
+  margin-bottom: 4px;
+  color: var(--text);
+  font-weight: var(--fw-label);
+}
+
+.carried ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.carried li + li {
+  margin-top: 2px;
 }

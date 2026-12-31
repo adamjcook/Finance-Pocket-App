@@ -55,12 +55,6 @@
   letter-spacing: 0.01em;
 }
 
-.chip-alias {
-  /* An alias is one of yours, not a figure: brand green, not data teal. */
-  background: color-mix(in srgb, var(--brand-fg) 16%, transparent);
-  color: var(--brand-fg);
-}
-
 .toggle-row {
   display: flex;
   align-items: center;

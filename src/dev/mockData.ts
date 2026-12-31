@@ -40,7 +40,14 @@ export function buildMockPayload(): SyncPayload {
       ...meta(0),
     },
     accounts: [
-      { ...account('mock-cc-1', 'Barclaycard', 'Barclays', 'credit_card', 'A'), goalDate: day(-200).slice(0, 10) },
+      // "Main card" moved from MBNA to a Barclaycard 0% deal four months ago.
+      {
+        ...account('mock-cc-0', 'MBNA card', 'MBNA', 'credit_card', 'A', 260),
+        archived: true,
+        archivedAt: day(120),
+        ...meta(120),
+      },
+      { ...account('mock-cc-1', 'Barclaycard', 'Barclays', 'credit_card', 'A', 120), goalDate: day(-200).slice(0, 10) },
       { ...account('mock-cc-2', 'Amex Gold', 'American Express', 'credit_card', 'B'), promoEndsOn: day(-20).slice(0, 10) },
       { ...account('mock-ln-1', 'Car Loan', 'Santander', 'loan', 'joint'), goalDate: day(-320).slice(0, 10) },
       {
@@ -65,11 +72,24 @@ export function buildMockPayload(): SyncPayload {
         paidInPer: 'month',
       },
     ],
-    aliases: [],
+    aliases: [
+      {
+        id: 'mock-alias-1',
+        name: 'Main card',
+        accountId: 'mock-cc-1',
+        history: [
+          { accountId: 'mock-cc-0', from: day(260) },
+          { accountId: 'mock-cc-1', from: day(120) },
+        ],
+        archived: false,
+        createdAt: day(260),
+        ...meta(120),
+      },
+    ],
     snapshots: [
       snapshot('mock-ln-1', 11800_00, 200), snapshot('mock-ln-1', 10400_00, 120),
       snapshot('mock-ln-1', 9200_00, 60), snapshot('mock-ln-1', 8700_00, 14),
-      snapshot('mock-cc-1', 4300_00, 200), snapshot('mock-cc-2', 2450_00, 200),
+      snapshot('mock-cc-0', 4300_00, 200), snapshot('mock-cc-2', 2450_00, 200),
       snapshot('mock-cc-1', 3600_00, 120), snapshot('mock-cc-2', 2100_00, 120),
       snapshot('mock-cc-1', 2900_00, 60), snapshot('mock-cc-2', 1500_00, 60),
       snapshot('mock-cc-1', 2150_00, 14), snapshot('mock-cc-2', 900_00, 14),

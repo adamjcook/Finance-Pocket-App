@@ -46,7 +46,7 @@ describe('homeNews', () => {
   it('counts down a 0% deal at thresholds, most urgent first', () => {
     const s = cardHistory([['2026-11-01', 2150_00]], { promoEndsOn: '2026-12-17' });
     const n = homeNews(s, '2026-11-24', EMPTY_NEWS_MEMORY)!;
-    expect(n.text).toBe('Barclaycard’s 0% deal ends in 23 days (17 Dec 2026), with £2,150 still on it.');
+    expect(n.text).toBe('Barclaycard’s 0% deal ends in 23 days (17 Dec 2026), with £2,150 still on it. Moving it? “Move to a new bank” on the card keeps its history.');
     // Shown, then quiet for the rest of its week…
     const seen = rememberShown(EMPTY_NEWS_MEMORY, n.key, '2026-11-24');
     expect(homeNews(s, '2026-12-01', seen)).toBeNull();

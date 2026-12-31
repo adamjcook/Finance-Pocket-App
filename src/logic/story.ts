@@ -1,6 +1,7 @@
 import type { SyncedState } from '../model/types';
 import { OWED_KINDS, POT_KINDS } from '../model/types';
 import { formatMoneyWhole } from './money';
+import { roleName, wasSwitchedFrom } from '../model/repo';
 import {
   debtProgress,
   effectiveSnapshots,
@@ -137,13 +138,16 @@ export function ourStory(state: SyncedState, today: string): Moment[] {
 
   // Each card or loan paid off, and each pot reaching its goal.
   for (const a of state.accounts) {
+    // An account moved to a new bank went to zero by transfer, not payoff.
+    const moved = wasSwitchedFrom(state, a.id);
+    const name = roleName(state, a);
     const own = effective.filter((s) => s.accountId === a.id);
     let was: number | null = null;
     const goal = a.goalMinor ?? 0;
     let goalDone = false;
     for (const s of own) {
-      if (OWED_KINDS.includes(a.kind) && was !== null && was > 0 && s.balance <= 0) {
-        moments.push({ key: `paid:${a.id}:${s.id}`, day: toDay(s.at), kind: 'paid', title: `${a.name} paid off` });
+      if (OWED_KINDS.includes(a.kind) && !moved && was !== null && was > 0 && s.balance <= 0) {
+        moments.push({ key: `paid:${a.id}:${s.id}`, day: toDay(s.at), kind: 'paid', title: `${name} paid off` });
       }
       if (POT_KINDS.includes(a.kind) && goal > 0 && !goalDone && was !== null && was < goal && s.balance >= goal) {
         goalDone = true;
@@ -151,7 +155,7 @@ export function ourStory(state: SyncedState, today: string): Moment[] {
           key: `goal:${a.id}`,
           day: toDay(s.at),
           kind: 'goal',
-          title: `${a.name} reached its goal`,
+          title: `${name} reached its goal`,
           detail: `${money(goal)} saved`,
         });
       }

@@ -9,7 +9,7 @@ import {
   type DebtProgress,
   type GrowthProgress,
 } from '../../logic/progress';
-import { latestBalances } from '../../model/repo';
+import { latestBalances, lineage, roleName } from '../../model/repo';
 import { GROWTH_KINDS, OWED_KINDS, POT_KINDS, type Account, type DeviceState, type SyncedState } from '../../model/types';
 import { Chart } from './Chart';
 import { Icon } from './Icon';
@@ -22,6 +22,7 @@ import { ProgressRing } from './ProgressRing';
 
 interface Pot {
   account: Account;
+  name: string;
   current: number;
   goal: number;
   pct: number;
@@ -30,6 +31,7 @@ interface Pot {
 
 interface Payoff {
   account: Account;
+  name: string;
   current: number;
   peak: number;
   pct: number;
@@ -49,6 +51,7 @@ export function accountGoals(state: SyncedState, today: string): { pots: Pot[]; 
       const goal = a.goalMinor!;
       return {
         account: a,
+        name: roleName(state, a),
         current,
         goal,
         pct: Math.max(0, Math.min(100, (current / goal) * 100)),
@@ -61,10 +64,13 @@ export function accountGoals(state: SyncedState, today: string): { pots: Pot[]; 
     .filter((a) => !a.archived && OWED_KINDS.includes(a.kind) && a.goalDate)
     .map((a) => {
       const current = balances.get(a.id)?.balance ?? 0;
-      // Progress is measured from the most this account has owed.
-      const peak = effective.reduce((m, s) => (s.accountId === a.id ? Math.max(m, s.balance) : m), current);
+      // Progress is measured from the most this account has owed, counting
+      // the cards it moved from: a balance transfer doesn't reset it.
+      const ids = new Set(lineage(state, a.id));
+      const peak = effective.reduce((m, s) => (ids.has(s.accountId) ? Math.max(m, s.balance) : m), current);
       return {
         account: a,
+        name: roleName(state, a),
         current,
         peak,
         pct: peak > 0 ? Math.max(0, Math.min(100, ((peak - current) / peak) * 100)) : 100,
@@ -106,12 +112,12 @@ function PayoffList({ payoffs, currency, today }: { payoffs: Payoff[]; currency:
       {payoffs.map((p) => (
         <div class="pot" key={p.account.id}>
           <div class="pot-head">
-            <span class="pot-name">{p.account.name}</span>
+            <span class="pot-name">{p.name}</span>
             <span class="pot-figures num">
               <strong>{formatMoneyWhole(p.current, currency)}</strong> left
             </span>
           </div>
-          <div class="goal-bar" role="img" aria-label={`${p.account.name}: ${p.pct.toFixed(0)}% paid off`}>
+          <div class="goal-bar" role="img" aria-label={`${p.name}: ${p.pct.toFixed(0)}% paid off`}>
             <span style={`width:${p.pct}%`} />
           </div>
           <div class="pot-note">
@@ -137,12 +143,12 @@ function PotList({ pots, currency, today }: { pots: Pot[]; currency: string; tod
       {pots.map((p) => (
         <div class="pot" key={p.account.id}>
           <div class="pot-head">
-            <span class="pot-name">{p.account.name}</span>
+            <span class="pot-name">{p.name}</span>
             <span class="pot-figures num">
               <strong>{formatMoneyWhole(p.current, currency)}</strong> of {formatMoneyWhole(p.goal, currency)}
             </span>
           </div>
-          <div class="goal-bar" role="img" aria-label={`${p.account.name}: ${p.pct.toFixed(0)}% of goal`}>
+          <div class="goal-bar" role="img" aria-label={`${p.name}: ${p.pct.toFixed(0)}% of goal`}>
             <span style={`width:${p.pct}%`} />
           </div>
           <div class="pot-note">
@@ -276,7 +282,7 @@ export function SavingsCard({ state, device, today, progress: growth, checkIn, w
           line under the total, not a block of its own. */}
       {t212Account && (t212Day || t212Latest) && (
         <p class="t212-line">
-          {t212Account.name}
+          {roleName(state, t212Account)}
           {t212Day && (
             <>
               {' · '}

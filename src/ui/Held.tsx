@@ -2,6 +2,7 @@ import { useEffect } from 'preact/hooks';
 import type { Account, SyncedState } from '../model/types';
 import { ACCOUNT_KIND_LABELS, JUNIOR_KINDS, PENSION_KINDS } from '../model/types';
 import { useApp } from '../model/store';
+import { bankLabel, lineage, roleName } from '../model/repo';
 import { heldProgress, monthlyToTarget, dueWithinMonth, formatDay, toDay, todayISO, type SeriesPoint } from '../logic/progress';
 import { formatMoneyCompact, formatMoneyWhole } from '../logic/money';
 import { INFLATION_PCT, projectAccount, RANGE_PCT, roughly } from '../logic/projection';
@@ -25,19 +26,24 @@ export function heldAccounts(state: SyncedState): Account[] {
   ];
 }
 
-/** One account's total, 30-day change and history. */
+/**
+ * One account's total, 30-day change and history, carried on through any
+ * providers it moved from (each counts until it was archived at the switch).
+ */
 export function accountProgress(state: SyncedState, account: Account, today: string) {
-  return heldProgress({ ...state, accounts: [account] }, [account.kind], today);
+  const ids = new Set(lineage(state, account.id));
+  const accounts = state.accounts.filter((a) => ids.has(a.id));
+  return heldProgress({ ...state, accounts }, [...new Set(accounts.map((a) => a.kind))], today);
 }
 
-function Goal({ account, current, currency, today }: { account: Account; current: number; currency: string; today: string }) {
+function Goal({ account, name, current, currency, today }: { account: Account; name: string; current: number; currency: string; today: string }) {
   const goal = account.goalMinor ?? 0;
   if (goal <= 0) return null;
   const pct = Math.max(0, Math.min(100, (current / goal) * 100));
   const monthly = monthlyToTarget(current, goal, 'up', account.goalDate ?? null, today);
   return (
     <div class="held-goal">
-      <div class="goal-bar" role="img" aria-label={`${account.name}: ${pct.toFixed(0)}% of goal`}>
+      <div class="goal-bar" role="img" aria-label={`${name}: ${pct.toFixed(0)}% of goal`}>
         <span style={`width:${pct}%`} />
       </div>
       <div class="pot-note num">
@@ -163,7 +169,7 @@ export function HeldRows({
         return (
           <a class="held-row" href={`#/held/${a.id}`} key={a.id}>
             <span class="held-row-main">
-              <span class="held-row-name">{a.name}</span>
+              <span class="held-row-name">{roleName(state, a)}</span>
               <span class="held-row-sub">
                 {ACCOUNT_KIND_LABELS[a.kind]}
                 {moved !== 0 && (
@@ -223,14 +229,14 @@ export function HeldPage({ focus }: { focus: string | null }) {
         const p = accountProgress(state, a, today);
         return (
           <section class={`dash-section held-section ${focus === a.id ? 'focused' : ''}`} id={`held-${a.id}`} key={a.id}>
-            <h2>{a.name}</h2>
+            <h2>{roleName(state, a)}</h2>
             <div class="dash-body">
               <div class="figure-row">
                 <div class="grow">
                   <div class="big-number">{formatMoneyWhole(p.current, currency)}</div>
                   <div class="figure-caption">
                     {ACCOUNT_KIND_LABELS[a.kind]}
-                    {a.institution ? ` · ${a.institution}` : ''}
+                    {bankLabel(state, a) ? ` · ${bankLabel(state, a)}` : ''}
                   </div>
                 </div>
                 {p.delta30 !== 0 && (
@@ -245,7 +251,7 @@ export function HeldPage({ focus }: { focus: string | null }) {
                 )}
               </div>
               {p.series.length > 1 && <Chart series={p.series} currency={currency} color="var(--accent)" />}
-              <Goal account={a} current={p.current} currency={currency} today={today} />
+              <Goal account={a} name={roleName(state, a)} current={p.current} currency={currency} today={today} />
               <LookingAhead account={a} balance={p.current} history={p.series} currency={currency} today={today} />
               <button class="btn-sm btn-quiet held-edit" onClick={() => navigate(`/accounts/${a.id}?from=held`)}>
                 Edit account
