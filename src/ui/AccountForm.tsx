@@ -297,7 +297,9 @@ export function AccountForm({ id, fromHeld = false, focusPrediction = false }: P
                 wide
               />
               <p class="field-hint">
-                {kind === 'pension' ? 'Yours and your employer’s together, as on your payslip. ' : ''}
+                {kind === 'pension'
+                  ? 'Everything that goes into this pension, including any employer payments or tax relief added. '
+                  : ''}
                 Leave empty if nothing more goes in.
               </p>
             </label>

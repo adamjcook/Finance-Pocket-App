@@ -56,7 +56,7 @@ export interface Account extends Meta {
    */
   birthDate?: string | null;
   forecastAge?: number | null;
-  /** What's paid in each month, in minor units (a pension: employee + employer). */
+  /** What's paid in each month, in minor units (a pension: everything going in, employer payments and tax relief included). */
   monthlyInMinor?: number | null;
   /** Assumed yearly growth before inflation, in percent; null = the default 5%. */
   growthPct?: number | null;
