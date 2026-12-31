@@ -2,7 +2,7 @@ import { useEffect } from 'preact/hooks';
 import type { Account, SyncedState } from '../model/types';
 import { ACCOUNT_KIND_LABELS, JUNIOR_KINDS, PENSION_KINDS } from '../model/types';
 import { useApp } from '../model/store';
-import { heldProgress, monthlyToTarget, dueWithinMonth, formatDay, toDay, todayISO } from '../logic/progress';
+import { heldProgress, monthlyToTarget, dueWithinMonth, formatDay, toDay, todayISO, type SeriesPoint } from '../logic/progress';
 import { formatMoneyCompact, formatMoneyWhole } from '../logic/money';
 import { INFLATION_PCT, projectAccount, RANGE_PCT } from '../logic/projection';
 import { navigate } from '../router';
@@ -74,7 +74,20 @@ function roughly(minor: number): number {
  * Where it could get to by the birthday it runs to, in today's money, with a
  * shaded range. Without a date of birth it offers to set one up.
  */
-function LookingAhead({ account, balance, currency, today }: { account: Account; balance: number; currency: string; today: string }) {
+function LookingAhead({
+  account,
+  balance,
+  history,
+  currency,
+  today,
+}: {
+  account: Account;
+  balance: number;
+  /** The account's real history, drawn solid before "Today" on the prediction. */
+  history: SeriesPoint[];
+  currency: string;
+  today: string;
+}) {
   if (!account.birthDate) {
     return (
       <div class="ahead ahead-empty">
@@ -108,6 +121,7 @@ function LookingAhead({ account, balance, currency, today }: { account: Account;
       <Chart
         series={p.points}
         band={p.points}
+        lead={history}
         currency={currency}
         color="var(--accent)"
         endLabel={`${formatDay(p.end)} · age ${p.age}`}
@@ -220,7 +234,7 @@ export function HeldPage({ focus }: { focus: string | null }) {
               </div>
               {p.series.length > 1 && <Chart series={p.series} currency={currency} color="var(--accent)" />}
               <Goal account={a} current={p.current} currency={currency} today={today} />
-              <LookingAhead account={a} balance={p.current} currency={currency} today={today} />
+              <LookingAhead account={a} balance={p.current} history={p.series} currency={currency} today={today} />
               <button class="btn-sm btn-quiet held-edit" onClick={() => navigate(`/accounts/${a.id}?from=held`)}>
                 Edit account
               </button>

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
-import { formatDay, type SeriesPoint } from '../../logic/progress';
+import { daysBetween, formatDay, type SeriesPoint } from '../../logic/progress';
 import { formatMoney, formatMoneyCompact, formatMoneyWhole } from '../../logic/money';
 
 interface Props {
@@ -14,6 +14,13 @@ interface Props {
   band?: { low: number; high: number }[];
   /** Replaces the end date under the chart (e.g. "29 Aug 2064 · age 66"). */
   endLabel?: string;
+  /**
+   * With a band: the real history leading up to the prediction, drawn solid
+   * on the same time scale before a "Today" mark, so the chart shows how much
+   * of the way is already behind you. Points from series[0]'s day on are
+   * dropped (the prediction starts from today's balance).
+   */
+  lead?: SeriesPoint[];
 }
 
 const W = 320;
@@ -40,22 +47,34 @@ function widestDays(day: string): string[] {
  * A swipe that starts on the chart still scrolls the page; a mouse reads out
  * days immediately on click-and-drag.
  */
-export function Chart({ series, currency, color, height = 110, band, endLabel }: Props) {
+export function Chart({ series, currency, color, height = 110, band, endLabel, lead: leadIn }: Props) {
   const [picked, setPicked] = useState<number | null>(null);
   const gradientId = `chart-fill-${useId()}`;
   const svgRef = useRef<SVGSVGElement>(null);
-  const lengthRef = useRef(series.length);
-  lengthRef.current = series.length;
+  // Every point that can be read out: any history lead-in, then the series.
+  const lead = band && series.length ? (leadIn ?? []).filter((p) => p.day < series[0].day) : [];
+  const all = lead.length ? [...lead, ...series] : series;
+  // Each point's place across the chart, 0 to 1. A history chart spaces its
+  // daily points evenly; a prediction places them by date, so the lead-in
+  // takes only the share of the chart its dates really cover.
+  const span = all.length > 1 ? daysBetween(all[0].day, all[all.length - 1].day) : 0;
+  const fracs = all.map((p, i) =>
+    all.length < 2 ? 0 : band && span > 0 ? daysBetween(all[0].day, p.day) / span : i / (all.length - 1),
+  );
+  const fracsRef = useRef(fracs);
+  fracsRef.current = fracs;
   const hasChart = series.length >= 2;
 
-  /** Which day sits under a screen x-coordinate. */
+  /** Which point sits nearest a screen x-coordinate. */
   const pickAt = (clientX: number) => {
     const svg = svgRef.current;
-    const n = lengthRef.current;
-    if (!svg || n < 2) return;
+    const fs = fracsRef.current;
+    if (!svg || fs.length < 2) return;
     const rect = svg.getBoundingClientRect();
-    const i = Math.round(((clientX - rect.left) / rect.width) * (n - 1));
-    setPicked(Math.max(0, Math.min(n - 1, i)));
+    const f = (clientX - rect.left) / rect.width;
+    let best = 0;
+    for (let i = 1; i < fs.length; i++) if (Math.abs(fs[i] - f) < Math.abs(fs[best] - f)) best = i;
+    setPicked(best);
   };
 
   // Touch: wait for a deliberate hold before taking over, so swipes scroll.
@@ -128,26 +147,32 @@ export function Chart({ series, currency, color, height = 110, band, endLabel }:
   }
 
   const LABEL_BAND = 16; // reserved row above the plot so labels never hit the line
-  const values = series.map((p) => p.value);
+  const values = all.map((p) => p.value);
   const max = Math.max(...values, ...(band ?? []).map((b) => b.high));
   const min = Math.min(...values, ...(band ?? []).map((b) => b.low));
   const pad = Math.max((max - min) * 0.1, 1);
   const top = max + pad;
   // A series that never goes negative never gets an axis below zero.
   const bottom = min >= 0 ? Math.max(0, min - pad) : min - pad;
-  const x = (i: number) => (i / (series.length - 1)) * W;
+  /** x of a point by its index in `all`. */
+  const x = (i: number) => fracs[i] * W;
+  const off = lead.length; // series[i] is all[off + i]
   const y = (v: number) => LABEL_BAND + ((top - v) / (top - bottom)) * height;
 
   const floor = LABEL_BAND + height;
-  const line = series.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join('');
+  const line = series.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(off + i).toFixed(1)},${y(p.value).toFixed(1)}`).join('');
+  // The history lead-in, joined on to where the prediction starts.
+  const leadLine = off
+    ? [...lead, series[0]].map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join('')
+    : null;
   const area = `${line}L${W},${floor}L0,${floor}Z`;
   // The range: along the highs, then back along the lows.
   const bandPath = band
-    ? band.map((b, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(b.high).toFixed(1)}`).join('') +
+    ? band.map((b, i) => `${i === 0 ? 'M' : 'L'}${x(off + i).toFixed(1)},${y(b.high).toFixed(1)}`).join('') +
       band
         .map((b, i) => [i, b] as const)
         .reverse()
-        .map(([i, b]) => `L${x(i).toFixed(1)},${y(b.low).toFixed(1)}`)
+        .map(([i, b]) => `L${x(off + i).toFixed(1)},${y(b.low).toFixed(1)}`)
         .join('') +
       'Z'
     : null;
@@ -168,7 +193,9 @@ export function Chart({ series, currency, color, height = 110, band, endLabel }:
     if (e.pointerType !== 'touch') setPicked(null);
   };
 
-  const pickedPoint = picked !== null ? series[picked] : null;
+  const pickedPoint = picked !== null ? all[picked] : null;
+  // A predicted point (after today) reads out with its range.
+  const pickedBand = band && picked !== null && picked > off ? band[picked - off] : null;
 
   return (
     <div class="chart">
@@ -187,8 +214,8 @@ export function Chart({ series, currency, color, height = 110, band, endLabel }:
             <span>{formatDay(pickedPoint.day)}</span>
           </span>
           {`: ${money(pickedPoint.value)}`}
-          {band && picked! > 0 && (
-            <span class="chart-tooltip-range">{` (${formatMoneyCompact(band[picked!].low, currency)}–${formatMoneyCompact(band[picked!].high, currency)})`}</span>
+          {pickedBand && (
+            <span class="chart-tooltip-range">{` (${formatMoneyCompact(pickedBand.low, currency)}–${formatMoneyCompact(pickedBand.high, currency)})`}</span>
           )}
         </p>
       )}
@@ -197,7 +224,7 @@ export function Chart({ series, currency, color, height = 110, band, endLabel }:
         role="img"
         aria-label={
           series.length
-            ? `${band ? 'Prediction' : 'Chart'} from ${formatDay(series[0].day)}, ${money(series[0].value)}, to ${endLabel ?? formatDay(series[series.length - 1].day)}, ${money(series[series.length - 1].value)}${band ? `, between ${money(band[band.length - 1].low)} and ${money(band[band.length - 1].high)}` : ''}`
+            ? `${band ? (off ? `So far from ${formatDay(all[0].day)}, ${money(all[0].value)}; prediction` : 'Prediction') : 'Chart'} from ${formatDay(series[0].day)}, ${money(series[0].value)}, to ${endLabel ?? formatDay(series[series.length - 1].day)}, ${money(series[series.length - 1].value)}${band ? `, between ${money(band[band.length - 1].low)} and ${money(band[band.length - 1].high)}` : ''}`
             : 'No history yet'
         }
         viewBox={`0 0 ${W} ${LABEL_BAND + height + 18}`}
@@ -238,8 +265,62 @@ export function Chart({ series, currency, color, height = 110, band, endLabel }:
           stroke-dasharray={band ? '5 5' : undefined}
           vector-effect="non-scaling-stroke"
         />
-        <circle cx={x(series.length - 1)} cy={y(values[values.length - 1])} r="7" fill={color} opacity="0.2" />
-        <circle cx={x(series.length - 1)} cy={y(values[values.length - 1])} r="3.5" fill={color} />
+        {leadLine && (
+          <path
+            d={leadLine}
+            fill="none"
+            stroke={color}
+            stroke-width="2.25"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+            vector-effect="non-scaling-stroke"
+          />
+        )}
+        {band ? (
+          <>
+            {/* Today: where the real line ends and the prediction begins. */}
+            {off > 0 && (
+              <>
+                <line
+                  x1={x(off)}
+                  x2={x(off)}
+                  y1={LABEL_BAND - 2}
+                  y2={floor}
+                  stroke="var(--text-3)"
+                  stroke-width="1"
+                  stroke-dasharray="2 3"
+                  opacity="0.7"
+                />
+                <text
+                  x={x(off) > W - 48 ? x(off) - 4 : x(off) + 4}
+                  y="10"
+                  fill="var(--text-3)"
+                  font-size="10"
+                  font-weight="500"
+                  text-anchor={x(off) > W - 48 ? 'end' : 'start'}
+                >
+                  Today
+                </text>
+              </>
+            )}
+            <circle cx={x(off)} cy={y(series[0].value)} r="7" fill={color} opacity="0.2" />
+            <circle cx={x(off)} cy={y(series[0].value)} r="3.5" fill={color} />
+            {/* Where it's heading: a hollow ring, as it's not there yet. */}
+            <circle
+              cx={x(all.length - 1)}
+              cy={y(values[values.length - 1])}
+              r="3.5"
+              fill="var(--surface)"
+              stroke={color}
+              stroke-width="2"
+            />
+          </>
+        ) : (
+          <>
+            <circle cx={x(all.length - 1)} cy={y(values[values.length - 1])} r="7" fill={color} opacity="0.2" />
+            <circle cx={x(all.length - 1)} cy={y(values[values.length - 1])} r="3.5" fill={color} />
+          </>
+        )}
         {pickedPoint && (
           <g>
             <line
@@ -255,7 +336,7 @@ export function Chart({ series, currency, color, height = 110, band, endLabel }:
           </g>
         )}
         <text x="0" y={floor + 14} fill="var(--text-3)" font-size="10" font-weight="500">
-          {formatDay(series[0].day)}
+          {formatDay(all[0].day)}
         </text>
         <text x={W} y={floor + 14} fill="var(--text-3)" font-size="10" font-weight="500" text-anchor="end">
           {endLabel ?? formatDay(series[series.length - 1].day)}
