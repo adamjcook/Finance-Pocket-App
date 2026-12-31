@@ -377,6 +377,24 @@ button.sync-line:active:not(:disabled) {
   margin: 8px auto 0;
 }
 
+/* Savings card: the Trading 212 link's day and overall move, one quiet line
+   under the total rather than a ruled-off block above the chart. */
+.t212-line {
+  margin-top: 10px;
+  font-size: var(--fs-footnote);
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+.t212-line .num {
+  font-weight: var(--fw-label);
+  color: var(--text);
+}
+
+.t212-line .num.positive {
+  color: var(--accent);
+}
+
 /* The debt card's finish line, at the pace of the last three months. */
 .forecast-note {
   margin-top: 12px;

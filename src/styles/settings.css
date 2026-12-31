@@ -32,29 +32,6 @@
 }
 
 /* Trading 212 line on the savings card: the linked account's day + overall move */
-.mini-stats {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 14px;
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--separator);
-  font-size: var(--fs-footnote);
-  color: var(--text-2);
-  font-variant-numeric: tabular-nums;
-}
-
-.mini-stats strong {
-  font-weight: var(--fw-strong);
-}
-
-.mini-label {
-  flex-basis: 100%;
-  font-weight: var(--fw-label);
-  color: var(--text);
-}
-
 /* account row second line: bank, then alias / Auto / Archived pills, which
    wrap below the bank rather than squeezing it when there isn't room */
 .account-meta {
@@ -97,7 +74,7 @@
 .pots {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
 }
 
 .pot-head {
@@ -108,7 +85,8 @@
 }
 
 .pot-name {
-  font-weight: var(--fw-strong);
+  /* Body weight, not bold: the balance beside it carries the row's emphasis. */
+  font-weight: var(--fw-body);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -131,10 +109,17 @@
 }
 
 .pot-note {
-  margin-top: 7px;
+  margin-top: 6px;
   font-size: var(--fs-footnote);
-  line-height: 1.45;
+  line-height: 1.4;
   color: var(--text-2);
+}
+
+/* The one figure a goal row's note leads with: in the text colour, but not
+   bold, so the balance above stays the row's single emphasis. */
+.pot-monthly {
+  color: var(--text);
+  font-weight: var(--fw-label);
 }
 
 .pot-note strong {

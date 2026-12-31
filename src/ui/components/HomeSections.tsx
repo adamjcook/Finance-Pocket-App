@@ -75,6 +75,29 @@ export function accountGoals(state: SyncedState, today: string): { pots: Pot[]; 
   return { pots, payoffs };
 }
 
+/** "Sept 2027": a goal row has room for the month, not the full date. */
+const monthYear = (day: string) =>
+  new Date(day + 'T00:00:00Z').toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+/** "30 Dec": a recent day, short enough to keep the Trading 212 line to one line. */
+const shortDay = (day: string) =>
+  new Date(day + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+/**
+ * A goal row's one line under its bar: what it takes each month and by when.
+ * Kept to one line so several goals stay calm; the figures above already say
+ * how far there is to go.
+ */
+function MonthlyNote({ monthly, date, verb, currency, today }: { monthly: number | null; date: string; verb: string; currency: string; today: string }) {
+  if (monthly === null) return <>The date ({formatDay(date)}) has passed. Set a new one on the account</>;
+  if (dueWithinMonth(today, date)) return <>Due this month, {formatDay(date)}</>;
+  return (
+    <>
+      <span class="num pot-monthly">{formatMoneyWhole(monthly, currency)} a month</span> to {verb} by {monthYear(date)}
+    </>
+  );
+}
+
 /** Each card's or loan's own pay-off goal, shown inside its card rather than in a separate Goals card. */
 function PayoffList({ payoffs, currency, today }: { payoffs: Payoff[]; currency: string; today: string }) {
   if (payoffs.length === 0) return null;
@@ -96,15 +119,8 @@ function PayoffList({ payoffs, currency, today }: { payoffs: Payoff[]; currency:
               <span class="positive done-note">
                 <Icon name="check" size={14} /> Paid off, well done
               </span>
-            ) : p.monthly !== null && dueWithinMonth(today, p.account.goalDate!) ? (
-              <>Pay off by {formatDay(p.account.goalDate!)}, this month</>
-            ) : p.monthly !== null ? (
-              <>
-                Pay off by {formatDay(p.account.goalDate!)} · about{' '}
-                <strong class="num">{formatMoneyWhole(p.monthly, currency)}/month</strong>
-              </>
             ) : (
-              <>The pay-off date ({formatDay(p.account.goalDate!)}) has been and gone. Set a new one on the account when you’re ready</>
+              <MonthlyNote monthly={p.monthly} date={p.account.goalDate!} verb="clear it" currency={currency} today={today} />
             )}
           </div>
         </div>
@@ -134,22 +150,10 @@ function PotList({ pots, currency, today }: { pots: Pot[]; currency: string; tod
               <span class="positive done-note">
                 <Icon name="check" size={14} /> Goal reached, well done
               </span>
+            ) : p.account.goalDate ? (
+              <MonthlyNote monthly={p.monthly} date={p.account.goalDate} verb="reach it" currency={currency} today={today} />
             ) : (
-              <>
-                {formatMoneyWhole(p.goal - p.current, currency)} to go
-                {p.account.goalDate &&
-                  (p.monthly !== null && dueWithinMonth(today, p.account.goalDate) ? (
-                    <> · due by {formatDay(p.account.goalDate)}</>
-                  ) : p.monthly !== null ? (
-                    <>
-                      {' '}
-                      · about <strong class="num">{formatMoneyWhole(p.monthly, currency)}/month</strong> to
-                      reach it by {formatDay(p.account.goalDate)}
-                    </>
-                  ) : (
-                    <> · the goal date ({formatDay(p.account.goalDate)}) has been and gone</>
-                  ))}
-              </>
+              <>{formatMoneyWhole(p.goal - p.current, currency)} to go</>
             )}
           </div>
         </div>
@@ -268,25 +272,28 @@ export function SavingsCard({ state, device, today, progress: growth, checkIn, w
           stacked
         />
       </div>
+      {/* The Trading 212 link's latest day and overall gain: one quiet
+          line under the total, not a block of its own. */}
       {t212Account && (t212Day || t212Latest) && (
-        <div class="mini-stats">
-          <span class="mini-label">{t212Account.name}</span>
+        <p class="t212-line">
+          {t212Account.name}
           {t212Day && (
-            <span>
-              <strong class={t212Day.change >= 0 ? 'positive' : 'owed'}>{signed(t212Day.change)}</strong>{' '}
-              {t212Day.day === today ? 'today' : `on ${formatDay(t212Day.day)}`}
-            </span>
+            <>
+              {' · '}
+              <span class={`num ${t212Day.change >= 0 ? 'positive' : ''}`}>{signed(t212Day.change)}</span>{' '}
+              {t212Day.day === today ? 'today' : `on ${shortDay(t212Day.day)}`}
+            </>
           )}
           {t212Latest && t212Latest.costMinor > 0 && (
-            <span>
-              <strong class={t212Latest.unrealisedMinor >= 0 ? 'positive' : 'owed'}>
-                {signed(t212Latest.unrealisedMinor)} (
-                {((t212Latest.unrealisedMinor / t212Latest.costMinor) * 100).toFixed(1)}%)
-              </strong>{' '}
+            <>
+              {' · '}
+              <span class={`num ${t212Latest.unrealisedMinor >= 0 ? 'positive' : ''}`}>
+                {signed(t212Latest.unrealisedMinor)} ({((t212Latest.unrealisedMinor / t212Latest.costMinor) * 100).toFixed(1)}%)
+              </span>{' '}
               overall
-            </span>
+            </>
           )}
-        </div>
+        </p>
       )}
       <Chart series={growth.series} currency={currency} color="var(--accent)" />
       <PotList pots={savingsPots} currency={currency} today={today} />
