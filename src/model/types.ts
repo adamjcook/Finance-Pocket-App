@@ -56,7 +56,19 @@ export interface Account extends Meta {
    */
   birthDate?: string | null;
   forecastAge?: number | null;
-  /** What's paid in each month, in minor units (a pension: everything going in, employer payments and tax relief included). */
+  /**
+   * What's paid in, in minor units, each `paidInPer` (a week or a month),
+   * before any tax relief. A pension with `taxRelief` gets basic-rate relief
+   * added on top (pay £80 and £100 goes in), as SIPPs and personal pensions
+   * do. logic/projection.ts monthlyPaidIn() turns these into a monthly figure.
+   */
+  paidInMinor?: number | null;
+  paidInPer?: 'week' | 'month' | null;
+  taxRelief?: boolean | null;
+  /**
+   * The first version's monthly figure, everything included. Read only when
+   * paidInMinor is absent; saving the form replaces it with the fields above.
+   */
   monthlyInMinor?: number | null;
   /** Assumed yearly growth before inflation, in percent; null = the default 5%. */
   growthPct?: number | null;

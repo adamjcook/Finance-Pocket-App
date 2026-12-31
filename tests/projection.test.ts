@@ -3,6 +3,7 @@ import {
   addMonths,
   birthdayAt,
   DEFAULT_PENSION_AGE,
+  monthlyPaidIn,
   projectAccount,
   realMonthlyRate,
   roughly,
@@ -78,5 +79,19 @@ describe('roughly', () => {
     expect(roughly(317_151_00)).toBe(317_000_00);
     expect(roughly(17_608_00)).toBe(18_000_00);
     expect(roughly(4_949_00)).toBe(4_900_00);
+  });
+});
+
+describe('monthlyPaidIn', () => {
+  it('spreads weekly payments over the year and adds basic-rate tax relief to pensions', () => {
+    expect(monthlyPaidIn({ kind: 'pension', paidInMinor: 25_00, paidInPer: 'week', taxRelief: true })).toBe(13542);
+    expect(monthlyPaidIn({ kind: 'pension', paidInMinor: 25_00, paidInPer: 'week', taxRelief: false })).toBe(10833);
+    expect(monthlyPaidIn({ kind: 'pension', paidInMinor: 80_00, paidInPer: 'month', taxRelief: true })).toBe(100_00);
+  });
+
+  it('never adds tax relief to a Junior ISA, and reads the first version’s monthly figure', () => {
+    expect(monthlyPaidIn({ kind: 'junior_isa', paidInMinor: 50_00, paidInPer: 'month', taxRelief: true })).toBe(50_00);
+    expect(monthlyPaidIn({ kind: 'pension', monthlyInMinor: 350_00 })).toBe(350_00);
+    expect(monthlyPaidIn({ kind: 'pension' })).toBe(0);
   });
 });

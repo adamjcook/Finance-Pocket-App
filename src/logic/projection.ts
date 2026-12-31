@@ -39,6 +39,21 @@ export interface Projection {
   growthPct: number;
 }
 
+/** Basic-rate relief at source: the provider adds £20 for every £80 paid in, i.e. 25% on top. */
+export const TAX_RELIEF_RATE = 0.25;
+
+/**
+ * What goes into an account in a month: the amount paid in, a weekly amount
+ * spread over the year (× 52 ÷ 12), plus basic-rate relief on a pension that
+ * gets it. Falls back to the first version's all-in monthly figure.
+ */
+export function monthlyPaidIn(account: Pick<Account, 'kind' | 'paidInMinor' | 'paidInPer' | 'taxRelief' | 'monthlyInMinor'>): number {
+  if (account.paidInMinor == null) return Math.max(0, account.monthlyInMinor ?? 0);
+  const perMonth = account.paidInPer === 'week' ? (account.paidInMinor * 52) / 12 : account.paidInMinor;
+  const relief = account.kind === 'pension' && account.taxRelief ? 1 + TAX_RELIEF_RATE : 1;
+  return Math.max(0, Math.round(perMonth * relief));
+}
+
 /** An estimate shouldn't look exact: to the nearest £1,000, or £100 under £10,000. */
 export function roughly(minor: number): number {
   const step = minor >= 10000_00 ? 1000_00 : 100_00;
@@ -77,7 +92,7 @@ export function projectAccount(account: Account, balance: number, today: string)
   const age = projectionAge(account);
   const end = birthdayAt(account.birthDate, age);
   if (daysBetween(today, end) <= 0) return null;
-  const monthlyIn = Math.max(0, account.monthlyInMinor ?? 0);
+  const monthlyIn = monthlyPaidIn(account);
   const growthPct = account.growthPct ?? DEFAULT_GROWTH_PCT;
   const rates = [growthPct, growthPct - RANGE_PCT, growthPct + RANGE_PCT].map(realMonthlyRate);
 

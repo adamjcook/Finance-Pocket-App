@@ -38,6 +38,9 @@ export interface NewAccount {
   birthDate?: string | null;
   forecastAge?: number | null;
   monthlyInMinor?: number | null;
+  paidInMinor?: number | null;
+  paidInPer?: 'week' | 'month' | null;
+  taxRelief?: boolean | null;
   growthPct?: number | null;
 }
 
@@ -56,6 +59,9 @@ export function addAccount(state: SyncedState, ctx: Ctx, input: NewAccount): { s
     birthDate: input.birthDate ?? null,
     forecastAge: input.forecastAge ?? null,
     monthlyInMinor: input.monthlyInMinor ?? null,
+    paidInMinor: input.paidInMinor ?? null,
+    paidInPer: input.paidInPer ?? null,
+    taxRelief: input.taxRelief ?? null,
     growthPct: input.growthPct ?? null,
     createdAt: meta.updatedAt,
     ...meta,
@@ -95,6 +101,9 @@ export function updateAccount(
       | 'birthDate'
       | 'forecastAge'
       | 'monthlyInMinor'
+      | 'paidInMinor'
+      | 'paidInPer'
+      | 'taxRelief'
       | 'growthPct'
     >
   >,
