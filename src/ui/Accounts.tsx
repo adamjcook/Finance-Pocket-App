@@ -1,6 +1,6 @@
 import { useRef, useState } from 'preact/hooks';
 import { useApp, mutate, getStore } from '../model/store';
-import { addSnapshots, aliasForAccount, latestBalances } from '../model/repo';
+import { addSnapshots, bankLabel, latestBalances, roleName } from '../model/repo';
 import type { Account } from '../model/types';
 import { ACCOUNT_KIND_LABELS, GROWTH_KINDS, JUNIOR_KINDS, OWED_KINDS, PENSION_KINDS } from '../model/types';
 import { currencySymbol, formatMoney } from '../logic/money';
@@ -133,12 +133,10 @@ export function Accounts({ updating = false }: { updating?: boolean }) {
 
   const pills = (a: Account) => {
     const latest = balances.get(a.id);
-    const alias = aliasForAccount(state, a.id);
     const left = a.kind === 'credit_card' && a.promoEndsOn ? daysBetween(today, a.promoEndsOn) : -1;
     const age = latest ? daysBetween(toDay(latest.at), today) : 0;
     return (
       <>
-        {alias && <span class="chip chip-alias">{alias.name}</span>}
         {t212Id === a.id && (
           <span class="chip" title="Updated daily from Trading 212">
             Auto
@@ -226,7 +224,7 @@ export function Accounts({ updating = false }: { updating?: boolean }) {
                     key={a.id}
                   >
                     <div class="grow">
-                      <div class="row-title">{a.name}</div>
+                      <div class="row-title">{roleName(state, a)}</div>
                       {isInvalid ? (
                         <div class="row-sub row-error" id={noteId}>
                           Not a valid amount. Use numbers only, like 8200 or 8200.50
@@ -247,7 +245,7 @@ export function Accounts({ updating = false }: { updating?: boolean }) {
                     <MoneyInput
                       initial={draft ?? current}
                       symbol={symbol}
-                      ariaLabel={`New balance for ${a.name}`}
+                      ariaLabel={`New balance for ${roleName(state, a)}`}
                       describedBy={isInvalid || typo ? noteId : undefined}
                       inputRef={(el) => {
                         if (el) inputs.current.set(a.id, el);
@@ -274,12 +272,12 @@ export function Accounts({ updating = false }: { updating?: boolean }) {
                     tabIndex={0}
                   >
                     <div class="account-name">
-                      <span class="name-text">{a.name}</span>
+                      <span class="name-text">{roleName(state, a)}</span>
                     </div>
                     {/* Pills sit on the second line, after the bank, so they never
                         squeeze the account name off the first. */}
                     <div class="account-meta">
-                      <span class="meta-text">{a.institution || ACCOUNT_KIND_LABELS[a.kind]}</span>
+                      <span class="meta-text">{bankLabel(state, a) || ACCOUNT_KIND_LABELS[a.kind]}</span>
                       {pills(a)}
                     </div>
                   </div>
@@ -310,7 +308,7 @@ export function Accounts({ updating = false }: { updating?: boolean }) {
                           inputs.current.get(a.id)?.focus();
                         }}
                       >
-                        <span>{a.name}</span>
+                        <span>{roleName(state, a)}</span>
                         <span class="num">
                           {formatMoney(drafts.get(a.id)!, currency)}
                           <span class="faint"> · was {formatMoney(balances.get(a.id)!.balance, currency)}</span>
@@ -350,15 +348,15 @@ export function Accounts({ updating = false }: { updating?: boolean }) {
               Show archived accounts
             </label>
           )}
-          {state.accounts.length > 0 && (
+          {state.aliases.some((al) => !al.archived) && (
             <section class="group" style="margin-top:26px">
               <div class="list">
                 <a href="#/aliases" class="list-row tappable btn-row" style="color:var(--text);text-decoration:none">
                   <Icon name="link" />
                   <span class="grow">
-                    Aliases
+                    Bank switches
                     <span class="row-sub" style="display:block">
-                      Keep charts going after a bank switch
+                      Where each account has moved, with its whole chart
                     </span>
                   </span>
                   <Icon name="chevron" size={18} class="row-chevron" />

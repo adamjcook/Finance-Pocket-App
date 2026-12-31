@@ -1,6 +1,6 @@
 import type { SyncedState, UUID } from '../model/types';
 import { GROWTH_KINDS, JUNIOR_KINDS, OWED_KINDS, PENSION_KINDS, POT_KINDS } from '../model/types';
-import { latestBalances } from '../model/repo';
+import { latestBalances, roleName } from '../model/repo';
 import {
   debtProgress,
   growthProgress,
@@ -9,6 +9,8 @@ import {
   netWorthMilestone,
   netWorthSeries,
   pensionProgress,
+  daysBetween,
+  toDay,
 } from './progress';
 import { formatMoneyWhole } from './money';
 
@@ -88,17 +90,29 @@ export function summariseCheckIn(
   // Individual cards and loans reaching zero, and savings pots reaching their goal.
   const prev = latestBalances(before);
   const next = latestBalances(after);
+  // A card emptied because its balance moved to a new one is a transfer, not
+  // a payoff: another card of the same owner, added lately, now carries money.
+  const movedOn = (a: (typeof after.accounts)[number]) =>
+    after.accounts.some(
+      (b) =>
+        b.id !== a.id &&
+        !b.archived &&
+        b.kind === a.kind &&
+        b.owner === a.owner &&
+        daysBetween(toDay(b.createdAt), today) <= 45 &&
+        (next.get(b.id)?.balance ?? 0) > 0,
+    );
   for (const a of after.accounts) {
     if (a.archived) continue;
     const was = prev.get(a.id)?.balance;
     const now = next.get(a.id)?.balance;
     if (was === undefined || now === undefined || was === now) continue;
-    if (OWED_KINDS.includes(a.kind) && was > 0 && now <= 0) {
-      milestones.push(`${a.name} paid off`);
+    if (OWED_KINDS.includes(a.kind) && was > 0 && now <= 0 && !movedOn(a)) {
+      milestones.push(`${roleName(after, a)} paid off`);
     }
     const goal = a.goalMinor ?? 0;
     if (POT_KINDS.includes(a.kind) && goal > 0 && was < goal && now >= goal) {
-      (GROWTH_KINDS.includes(a.kind) ? milestones : heldMilestones).push(`${a.name} reached its goal`);
+      (GROWTH_KINDS.includes(a.kind) ? milestones : heldMilestones).push(`${roleName(after, a)} reached its goal`);
     }
   }
 
@@ -217,6 +231,6 @@ export function heldLabels(state: SyncedState): { pension: string; junior: strin
   const juniors = active(JUNIOR_KINDS);
   return {
     pension: pensions.length > 1 ? 'Pensions' : 'Pension',
-    junior: juniors.length === 1 ? juniors[0].name : 'Junior ISAs',
+    junior: juniors.length === 1 ? roleName(state, juniors[0]) : 'Junior ISAs',
   };
 }

@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { useApp, mutate, getStore, patchDevice } from '../model/store';
 import { partnerName } from './names';
-import { updateSettings, voidSnapshot } from '../model/repo';
+import { roleName, updateSettings, voidSnapshot } from '../model/repo';
 import { effectiveSnapshots, formatDay, toDay, todayISO } from '../logic/progress';
 import { asSyncPayload } from '../sync/codec';
 import { saveBackup } from '../model/backup';
@@ -312,7 +312,8 @@ export function Settings() {
               <option value="">Choose…</option>
               {state.accounts.map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.name}
+                  {roleName(state, a)}
+                  {a.archived ? ` (${a.institution || a.name}, archived)` : ''}
                 </option>
               ))}
             </select>
@@ -422,7 +423,7 @@ export function Settings() {
               <option value="">Not linked</option>
               {t212Accounts.map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.name}
+                  {roleName(state, a)}
                 </option>
               ))}
             </select>

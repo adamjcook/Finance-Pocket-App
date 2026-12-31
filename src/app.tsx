@@ -11,6 +11,8 @@ import { Sync } from './ui/Sync';
 import { Settings } from './ui/Settings';
 import { Setup } from './ui/Setup';
 import { UpdateToast } from './ui/components/UpdateToast';
+import { UndoToast } from './ui/components/UndoToast';
+import { SwitchBank } from './ui/SwitchBank';
 import { Splash } from './ui/components/Splash';
 import { Icon, type IconName } from './ui/components/Icon';
 import { pullReadings } from './integrations/t212';
@@ -134,6 +136,7 @@ function Screens() {
   else if (route === '/accounts') screen = <Accounts key="list" />;
   // Keyed by route so moving between accounts never carries one form's state into another.
   else if (route === '/accounts/new') screen = <AccountForm key="new" id={null} />;
+  else if (/^\/accounts\/[^/?]+\/switch$/.test(route)) screen = <SwitchBank key={route} id={route.split('/')[2]} />;
   else if (route.startsWith('/accounts/')) {
     // "/accounts/<id>?from=held&focus=prediction": opened from the Held apart
     // page, so saving goes back there (and, from "Set up a prediction", the
@@ -188,6 +191,7 @@ function Screens() {
         </nav>
       )}
       <UpdateToast />
+      <UndoToast />
     </div>
   );
 }

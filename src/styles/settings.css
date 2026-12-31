@@ -189,3 +189,15 @@
 .status-lines .sync-line {
   margin-top: 0;
 }
+
+/* Edit account → "Move to a new bank": a row link, with its explanation under it. */
+.move-row {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.move-row .row-sub {
+  display: block;
+  margin-top: 2px;
+  white-space: normal;
+}
