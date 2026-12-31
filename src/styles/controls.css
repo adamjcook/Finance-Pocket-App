@@ -414,3 +414,53 @@ label.field > span:first-child,
 .paid-in-total + .field {
   margin-top: 16px;
 }
+
+/* ---- date input (components/DateInput.tsx) ------------------------------------
+   A date field with room at its end for a × that clears it (Android's picker
+   can't) or, when empty, a calendar icon. The browser's own picker button is
+   stretched invisibly over the whole field, so a tap anywhere but the × opens
+   the picker. */
+.date-input {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+.row > .date-input {
+  flex: 1;
+}
+
+.date-input input {
+  position: relative;
+  padding-right: 48px;
+}
+
+.date-input input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.date-input .date-clear {
+  position: absolute;
+  z-index: 1;
+  right: 9px;
+  top: calc(50% - 15px);
+}
+
+.date-input .date-icon {
+  position: absolute;
+  right: 15px;
+  top: calc(50% - 9px);
+  color: var(--text-3);
+  pointer-events: none;
+}
+
+.date-input input:disabled ~ .date-icon {
+  opacity: 0.4;
+}
