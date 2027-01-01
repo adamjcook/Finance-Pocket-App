@@ -945,7 +945,6 @@ test('two pensions make one pot: together now, and together for retirement', asy
   // The total stands over its parts, rather than being a third row.
   const row = page.locator('.pot-total');
   await expect(row).toContainText('£50,000');
-  await expect(row).toContainText('2 pensions added together');
   await expect(page.locator('.pot-members .held-row')).toHaveCount(2);
   await expect(page.locator('.held-row')).toHaveCount(2);
   await expect(row).not.toContainText('Heading for');

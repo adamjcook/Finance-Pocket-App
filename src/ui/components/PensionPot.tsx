@@ -72,7 +72,6 @@ export function PensionPotTotal({
       <span class="grow">
         <span class="pot-total-name">Our pension pot</span>
         <span class="big-number">{formatMoneyWhole(pots.reduce((s, p) => s + p.current, 0), currency)}</span>
-        <span class="figure-caption">{pots.length} pensions added together</span>
         {moved !== 0 && (
           <span class="held-row-sub">
             <span class={moved > 0 ? 'positive' : ''}>
