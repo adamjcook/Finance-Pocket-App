@@ -990,8 +990,21 @@ test('a date of birth is set once: from a pension or in Settings, for all of tha
   // Settings has it too; a new retirement age there moves both.
   await page.goto('.#/settings');
   await expect(page.getByLabel('Your date of birth', { exact: true })).toHaveValue('1990-05-17');
-  await page.getByLabel('Your retirement age').fill('68');
-  await page.getByLabel('Your retirement age').press('Tab');
+  // Typed key by key, as on a phone: halfway through isn't a valid age yet.
+  const age = page.getByLabel('Your retirement age');
+  await age.click();
+  await age.press('End');
+  await age.press('Backspace');
+  await expect(age).toHaveValue('6');
+  await age.press('Backspace');
+  await expect(age).toHaveValue('');
+  await age.press('Tab');
+  await expect(age).toHaveValue('66'); // left blank: the usual age
+  await age.click();
+  await expect.poll(() => page.evaluate(() => getSelection()?.toString())).toBe('66');
+  await age.pressSequentially('68');
+  await age.press('Tab');
+  await expect(age).toHaveValue('68');
   await page.goto('.#/held');
   for (const i of [0, 1]) {
     await expect(page.locator('.held-section:not(.pension-pot) .ahead-figure').nth(i)).toContainText('at 68');

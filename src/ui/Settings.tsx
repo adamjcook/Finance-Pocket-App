@@ -18,6 +18,7 @@ import {
 import { mergePayload } from '../sync/apply';
 import { currencySymbol, formatMoney } from '../logic/money';
 import { MoneyInput } from './components/MoneyInput';
+import { AgeInput } from './components/AgeInput';
 import { DateInput } from './components/DateInput';
 import { DEFAULT_PENSION_AGE, JUNIOR_ISA_AGE } from '../logic/projection';
 import { Icon } from './components/Icon';
@@ -184,21 +185,11 @@ export function Settings() {
         </label>
         <label class="field">
           <span>Retiring at</span>
-          <input
-            type="number"
-            inputMode="numeric"
-            min="30"
-            max="100"
-            aria-label={`${whose} retirement age`}
-            value={String(retireAge ?? DEFAULT_PENSION_AGE)}
-            onChange={(e) => {
-              const input = e.target as HTMLInputElement;
-              const age = Math.round(Number(input.value));
-              const ok = input.value.trim() !== '' && age >= 30 && age <= 100;
-              // Blank or odd goes back to the usual age.
-              if (!ok) input.value = String(DEFAULT_PENSION_AGE);
-              savePerson(who, { retireAge: ok ? age : null });
-            }}
+          <AgeInput
+            value={retireAge}
+            usual={DEFAULT_PENSION_AGE}
+            label={`${whose} retirement age`}
+            onSave={(age) => savePerson(who, { retireAge: age })}
           />
         </label>
       </div>
