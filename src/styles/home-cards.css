@@ -137,7 +137,7 @@
 
 /* Payday's own mark, shared by the payday card and the summary it becomes,
    so it reads apart from the news line. Green on the payday card (it's an
-   action waiting); blue on the summary, like the progress it reports. */
+   action waiting); teal on the summary, like the progress it reports. */
 .payday-mark {
   display: grid;
   place-items: center;

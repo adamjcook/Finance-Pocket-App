@@ -318,7 +318,7 @@ const monthName = (ym: string) =>
   new Date(ym + '-01T00:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 /**
- * A total's recent move. Blue only for good news (debt down, savings up);
+ * A total's recent move. Teal only for good news (debt down, savings up);
  * a move the wrong way is stated plainly in neutral grey, never dressed up.
  * The window is "since the last update" while a check-in is showing, so the
  * cards can't contradict the card above them; otherwise the last 30 days.

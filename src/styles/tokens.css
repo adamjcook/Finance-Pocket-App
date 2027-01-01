@@ -1,10 +1,10 @@
 /* ==========================================================================
    MC Bank design system (the FinPair project)
-   Green means one thing: the icon's deep green owns actions and "where you
-   are" (main buttons, the selected tab, switches, focus, selection) and
-   nothing else. The page, its contour lines and the greys are a neutral
-   stone, so the green stands out; blue and amber are reserved for data
-   (progress vs. what's owed), and stay apart for colour-blind eyes. Dark is
+   Green sits on a neutral page: the page, its contour lines, the cards and
+   the greys are stone, so the greens stand out. The icon's deep green owns
+   actions and "where you are" (main buttons, the selected tab, switches,
+   focus, selection); a brighter teal-green and amber are reserved for data
+   (progress vs. what's owed). Dark is
    the default; light is opt-in per phone. Values are picked in OKLCH:
    neutrals at hue 90 with barely any chroma.
    ========================================================================== */
@@ -35,9 +35,9 @@
   /* Ink on an --accent fill (milestone ticks). */
   --on-accent: #0e0d0c;
 
-  /* Growth, progress, positive change: a clear blue (OKLCH hue ~245), well
-     away from the icon green (hue ~162) used for actions. */
-  --accent: #79bbf3;
+  /* Growth, progress, positive change: a teal-leaning green (OKLCH hue
+     ~184), a step away from the icon green (hue ~162) used for actions. */
+  --accent: #4dd7c6;
   --debt: #f2a65a; /* money owed */
   --debt-line: var(--debt); /* the debt charts; brighter than the text in light mode */
   --danger: #ff6b6b;
@@ -92,7 +92,7 @@
   --brand-fg: #2f5e48;
   --primary-ink: #ffffff;
   --on-accent: #ffffff;
-  --accent: #1c5fa1; /* ≥4.5:1 on white, the bg and its own 14% pill tint */
+  --accent: #006459; /* ≥4.5:1 on white, the bg and its own 14% pill tint */
   --debt: #914503; /* ≥4.5:1 on white, the bg and its own pill tints */
   --debt-line: #b85c0a;
   --danger: #d92d20;
