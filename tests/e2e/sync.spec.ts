@@ -942,8 +942,12 @@ test('two pensions make one pot: together now, and together for retirement', asy
 
   await addAccount(page, 'Second SIPP', 'Pension', '10000');
   await page.goto('.#/');
-  const row = page.locator('.held-row', { hasText: 'Our pension pot' });
+  // The total stands over its parts, rather than being a third row.
+  const row = page.locator('.pot-total');
   await expect(row).toContainText('£50,000');
+  await expect(row).toContainText('2 pensions added together');
+  await expect(page.locator('.pot-members .held-row')).toHaveCount(2);
+  await expect(page.locator('.held-row')).toHaveCount(2);
   await expect(row).not.toContainText('Heading for');
   await row.click();
   const pot = page.locator('.held-section.focused');
@@ -969,7 +973,7 @@ test('two pensions make one pot: together now, and together for retirement', asy
   const own = await pounds(page.locator('.held-section:not(.pension-pot) .ahead-figure .num'));
   expect(own).toEqual(parts);
   await page.goto('.#/');
-  await expect(row).toContainText('together');
+  await expect(row).toContainText('between you');
 });
 
 test('a date of birth is set once: from a pension or in Settings, for all of that person’s pensions', async ({ page }) => {

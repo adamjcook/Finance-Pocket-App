@@ -12,7 +12,7 @@ import { Icon } from './Icon';
 /**
  * Both partners' pensions as one pot: what's in it now and what the two of
  * them could have for retirement. Shown once there are two or more pensions,
- * as the first row of Home's Held apart card and the first section of the
+ * as the headline of Home's Held apart card, with each pension under it, and the first section of the
  * Held apart page (#/held/pensions).
  */
 
@@ -51,8 +51,8 @@ function PotAvatars({ state, pots, size = 40 }: { state: SyncedState; pots: PotA
   );
 }
 
-/** Home's row for the pot, above the pensions that make it up. */
-export function PensionPotRow({
+/** Home's headline for the pot: a total, set apart from the pensions listed under it as its parts. */
+export function PensionPotTotal({
   state,
   pots,
   moved,
@@ -68,29 +68,25 @@ export function PensionPotRow({
   const currency = state.settings.currency;
   const { ahead } = potAhead(pots, today);
   return (
-    <a class="held-row" href={`#/held/${POT_ID}`}>
-      <PotAvatars state={state} pots={pots} />
-      <span class="held-row-main">
-        <span class="held-row-name">Our pension pot</span>
-        <span class="held-row-sub">
-          {pots.length} pensions
-          {moved !== 0 && (
-            <>
-              {' · '}
-              <span class={moved > 0 ? 'positive' : ''}>
-                {moved > 0 ? 'up' : 'down'} {formatMoneyWhole(Math.abs(moved), currency)}
-              </span>{' '}
-              {window}
-            </>
-          )}
-        </span>
+    <a class="pot-total" href={`#/held/${POT_ID}`}>
+      <span class="grow">
+        <span class="pot-total-name">Our pension pot</span>
+        <span class="big-number">{formatMoneyWhole(pots.reduce((s, p) => s + p.current, 0), currency)}</span>
+        <span class="figure-caption">{pots.length} pensions added together</span>
+        {moved !== 0 && (
+          <span class="held-row-sub">
+            <span class={moved > 0 ? 'positive' : ''}>
+              {moved > 0 ? 'Up' : 'Down'} {formatMoneyWhole(Math.abs(moved), currency)}
+            </span>{' '}
+            {window}
+          </span>
+        )}
         {ahead && (
           <span class="held-row-ahead">
-            Heading for about <span class="num">{formatMoneyCompact(ahead.about, currency)}</span> together
+            Heading for about <span class="num">{formatMoneyCompact(ahead.about, currency)}</span> between you
           </span>
         )}
       </span>
-      <span class="held-row-figure num">{formatMoneyWhole(pots.reduce((s, p) => s + p.current, 0), currency)}</span>
       <Icon name="chevron" size={18} class="row-chevron" />
     </a>
   );

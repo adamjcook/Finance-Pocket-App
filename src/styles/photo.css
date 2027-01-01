@@ -168,14 +168,12 @@
   display: contents;
 }
 
-.held-rows .held-row > .avatar,
-.held-rows .avatar-pair,
+.held-rows .avatar,
 .held-rows .row-chevron {
   grid-row: 1 / span 3;
 }
 
-.held-rows .held-row > .avatar,
-.held-rows .avatar-pair {
+.held-rows .avatar {
   grid-column: 1;
 }
 
@@ -196,7 +194,7 @@
 }
 
 .held-rows .held-row-ahead {
-  grid-area: 3 / 2 / auto / span 2;
+  grid-column: 2 / span 2;
 }
 
 /* ---- our pension pot (components/PensionPot.tsx) ----------------------------- */
@@ -224,6 +222,81 @@
 .avatar-pair .icon {
   width: 62%;
   height: 62%;
+}
+
+/* Home: the pot's total, then the pensions that make it up, branching off it. */
+.pot-total {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 -8px;
+  padding: 2px 4px 8px 8px;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.pot-total:active {
+  background: var(--surface-2);
+}
+
+.pot-total .grow > * {
+  display: block;
+}
+
+.pot-total-name {
+  font-weight: var(--fw-label);
+}
+
+.pot-members {
+  --branch: color-mix(in srgb, var(--text-3) 55%, transparent);
+  margin-left: 8px;
+}
+
+.pot-members .held-row {
+  position: relative;
+  min-height: 52px;
+  margin-left: 0;
+  padding-left: 20px;
+  border: 0;
+}
+
+/* The line down from the total, with a turn into each pension. */
+.pot-members .held-row::before,
+.pot-members .held-row:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  border-left: 1.5px solid var(--branch);
+}
+
+.pot-members .held-row::before {
+  width: 12px;
+  height: 50%;
+  border-bottom: 1.5px solid var(--branch);
+  border-bottom-left-radius: 8px;
+}
+
+.pot-members .held-row:not(:last-child)::after {
+  height: 100%;
+}
+
+.pot-members .held-row-name {
+  font-size: var(--fs-control);
+}
+
+.pot-members .held-row-figure {
+  font-size: var(--fs-control);
+  font-weight: var(--fw-label);
+}
+
+.pot-group + .held-row {
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--separator);
+  border-radius: 0;
 }
 
 .pot-parts {

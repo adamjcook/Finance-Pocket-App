@@ -10,7 +10,7 @@ import { navigate } from '../router';
 import { Avatar } from './components/Avatar';
 import { Chart } from './components/Chart';
 import { Icon } from './components/Icon';
-import { PensionPotRow, PensionPotSection, POT_ID, type PotAccount } from './components/PensionPot';
+import { PensionPotTotal, PensionPotSection, POT_ID, type PotAccount } from './components/PensionPot';
 
 /**
  * Money held apart from net worth: pensions (can't be used yet) and
@@ -158,7 +158,65 @@ function LookingAhead({
   );
 }
 
-/** Home's card body: a row per account, each opening its place on the Held apart page. */
+type Change = (account: Account, progress: ReturnType<typeof accountProgress>) => number;
+
+/** One account on Home's card. As part of the pension pot it's smaller and drops what the pot already says. */
+function HeldRow({
+  state,
+  account: a,
+  today,
+  change,
+  window,
+  part = false,
+}: {
+  state: SyncedState;
+  account: Account;
+  today: string;
+  change: Change;
+  window: string;
+  part?: boolean;
+}) {
+  const currency = state.settings.currency;
+  const p = accountProgress(state, a, today);
+  const moved = change(a, p);
+  const ahead = projectAccount(a, p.current, today);
+  return (
+    <a class="held-row" href={`#/held/${a.id}`}>
+      <Avatar state={state} account={a} size={part ? 32 : 40} />
+      <span class="held-row-main">
+        <span class="held-row-name">{roleName(state, a)}</span>
+        {(!part || moved !== 0) && (
+          <span class="held-row-sub">
+            {!part && ACCOUNT_KIND_LABELS[a.kind]}
+            {moved !== 0 && (
+              <>
+                {!part && ' · '}
+                <span class={moved > 0 ? 'positive' : ''}>
+                  {part ? (moved > 0 ? 'Up' : 'Down') : moved > 0 ? 'up' : 'down'} {formatMoneyWhole(Math.abs(moved), currency)}
+                </span>{' '}
+                {window}
+              </>
+            )}
+          </span>
+        )}
+        {ahead && (
+          <span class="held-row-ahead">
+            Heading for about <span class="num">{formatMoneyCompact(roughly(ahead.final.value), currency)}</span> at{' '}
+            {ahead.age}
+          </span>
+        )}
+      </span>
+      <span class="held-row-figure num">{formatMoneyWhole(p.current, currency)}</span>
+      <Icon name="chevron" size={18} class="row-chevron" />
+    </a>
+  );
+}
+
+/**
+ * Home's card body: a row per account, each opening its place on the Held
+ * apart page. Two or more pensions are gathered under their total, as its
+ * parts; anything else follows on its own.
+ */
 export function HeldRows({
   state,
   today,
@@ -168,55 +226,35 @@ export function HeldRows({
   state: SyncedState;
   today: string;
   /** The change to show for an account, in the same window as Home's other cards. */
-  change: (account: Account, progress: ReturnType<typeof accountProgress>) => number;
+  change: Change;
   window: string;
 }) {
-  const currency = state.settings.currency;
   const pots = potAccounts(state, today);
+  const inPot = new Set(pots.map((p) => p.account.id));
+  const row = { state, today, change, window };
   return (
     <div class="dash-body held-rows">
       {pots.length > 0 && (
-        <PensionPotRow
-          state={state}
-          pots={pots}
-          moved={pots.reduce((sum, p) => sum + change(p.account, accountProgress(state, p.account, today)), 0)}
-          window={window}
-          today={today}
-        />
+        <div class="pot-group">
+          <PensionPotTotal
+            state={state}
+            pots={pots}
+            moved={pots.reduce((sum, p) => sum + change(p.account, accountProgress(state, p.account, today)), 0)}
+            window={window}
+            today={today}
+          />
+          <div class="pot-members">
+            {pots.map((p) => (
+              <HeldRow key={p.account.id} {...row} account={p.account} part />
+            ))}
+          </div>
+        </div>
       )}
-      {heldAccounts(state).map((a) => {
-        const p = accountProgress(state, a, today);
-        const moved = change(a, p);
-        const ahead = projectAccount(a, p.current, today);
-        return (
-          <a class="held-row" href={`#/held/${a.id}`} key={a.id}>
-            <Avatar state={state} account={a} />
-            <span class="held-row-main">
-              <span class="held-row-name">{roleName(state, a)}</span>
-              <span class="held-row-sub">
-                {ACCOUNT_KIND_LABELS[a.kind]}
-                {moved !== 0 && (
-                  <>
-                    {' · '}
-                    <span class={moved > 0 ? 'positive' : ''}>
-                      {moved > 0 ? 'up' : 'down'} {formatMoneyWhole(Math.abs(moved), currency)}
-                    </span>{' '}
-                    {window}
-                  </>
-                )}
-              </span>
-              {ahead && (
-                <span class="held-row-ahead">
-                  Heading for about <span class="num">{formatMoneyCompact(roughly(ahead.final.value), currency)}</span> at{' '}
-                  {ahead.age}
-                </span>
-              )}
-            </span>
-            <span class="held-row-figure num">{formatMoneyWhole(p.current, currency)}</span>
-            <Icon name="chevron" size={18} class="row-chevron" />
-          </a>
-        );
-      })}
+      {heldAccounts(state)
+        .filter((a) => !inPot.has(a.id))
+        .map((a) => (
+          <HeldRow key={a.id} {...row} account={a} />
+        ))}
     </div>
   );
 }
