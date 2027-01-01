@@ -18,7 +18,7 @@ import {
 import { mergePayload } from '../sync/apply';
 import { currencySymbol, formatMoney } from '../logic/money';
 import { MoneyInput } from './components/MoneyInput';
-import { AgeInput } from './components/AgeInput';
+import { AgeWheel } from './components/AgeWheel';
 import { DateInput } from './components/DateInput';
 import { DEFAULT_PENSION_AGE, JUNIOR_ISA_AGE } from '../logic/projection';
 import { Icon } from './components/Icon';
@@ -183,15 +183,12 @@ export function Settings() {
             onChange={(v) => (!v || v >= '1900') && savePerson(who, { birthDate: v || null })}
           />
         </label>
-        <label class="field">
-          <span>Retiring at</span>
-          <AgeInput
-            value={retireAge}
-            usual={DEFAULT_PENSION_AGE}
-            label={`${whose} retirement age`}
-            onSave={(age) => savePerson(who, { retireAge: age })}
-          />
-        </label>
+        <AgeWheel
+          value={retireAge ?? DEFAULT_PENSION_AGE}
+          label={`${whose} retirement age`}
+          yearAt={birthDate ? (age) => Number(birthDate.slice(0, 4)) + age : undefined}
+          onSave={(age) => savePerson(who, { retireAge: age })}
+        />
       </div>
     );
   };

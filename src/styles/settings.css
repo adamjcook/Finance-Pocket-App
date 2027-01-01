@@ -202,18 +202,122 @@
   white-space: normal;
 }
 
-/* Predictions: a person's date of birth and retirement age, side by side. */
+/* Predictions: a person's date of birth, then the wheel for their retirement age. */
 .person-setting {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 72px;
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding-top: 14px;
+  padding-bottom: 16px;
 }
 
-.person-setting .row-title {
-  grid-column: 1 / -1;
-}
-
-.person-setting .field,
-.person-setting .field + .field {
+.person-setting .field {
   margin: 0;
+}
+
+.age-field-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+}
+
+.age-year {
+  font-size: var(--fs-footnote);
+  color: var(--text-2);
+}
+
+/* The wheel (components/AgeWheel.tsx): a sideways strip that snaps to each
+   age, turning under a fixed window in the middle. */
+.age-wheel {
+  position: relative;
+  height: 56px;
+  margin-top: 6px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.age-wheel::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: calc(50% - 28px);
+  width: 56px;
+  border-radius: var(--radius-sm);
+  background: var(--brand);
+}
+
+.age-strip {
+  position: relative;
+  display: flex;
+  height: 100%;
+  padding-inline: calc(50% - 28px);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  cursor: pointer;
+  /* Ages fade as they turn away at either side. */
+  -webkit-mask: linear-gradient(90deg, transparent, #000 26%, #000 74%, transparent);
+  mask: linear-gradient(90deg, transparent, #000 26%, #000 74%, transparent);
+}
+
+.age-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.age-strip span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  scroll-snap-align: center;
+  font-size: 22px;
+  font-weight: var(--fw-strong);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+  transform: scale(0.77);
+  transition: color 120ms ease-out;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.age-strip span.on {
+  color: var(--primary-ink);
+  transform: none;
+}
+
+.age-strip:focus {
+  outline: none;
+}
+
+.age-wheel:has(.age-strip:focus-visible) {
+  box-shadow: 0 0 0 2px var(--brand-fg);
+}
+
+/* Each age swells as it comes round to the middle and shrinks as it leaves,
+   tied to the finger rather than played on a timer. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view(inline)) {
+    .age-strip span {
+      animation: age-turn linear both;
+      animation-timeline: view(inline);
+    }
+  }
+}
+
+@keyframes age-turn {
+  0%,
+  100% {
+    transform: scale(0.6);
+  }
+  35%,
+  65% {
+    transform: scale(0.77);
+  }
+  50% {
+    transform: scale(1);
+  }
 }

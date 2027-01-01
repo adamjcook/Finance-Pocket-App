@@ -990,21 +990,16 @@ test('a date of birth is set once: from a pension or in Settings, for all of tha
   // Settings has it too; a new retirement age there moves both.
   await page.goto('.#/settings');
   await expect(page.getByLabel('Your date of birth', { exact: true })).toHaveValue('1990-05-17');
-  // Typed key by key, as on a phone: halfway through isn't a valid age yet.
-  const age = page.getByLabel('Your retirement age');
-  await age.click();
-  await age.press('End');
-  await age.press('Backspace');
-  await expect(age).toHaveValue('6');
-  await age.press('Backspace');
-  await expect(age).toHaveValue('');
-  await age.press('Tab');
-  await expect(age).toHaveValue('66'); // left blank: the usual age
-  await age.click();
-  await expect.poll(() => page.evaluate(() => getSelection()?.toString())).toBe('66');
-  await age.pressSequentially('68');
-  await age.press('Tab');
-  await expect(age).toHaveValue('68');
+  const age = page.getByRole('slider', { name: 'Your retirement age' });
+  await expect(age).toHaveAttribute('aria-valuetext', '66, in 2056');
+  // Turned by scrolling, it stops on a whole age; tapping one turns to it.
+  await age.hover();
+  await page.mouse.wheel(150, 0);
+  await expect(age).toHaveAttribute('aria-valuenow', '69');
+  await age.getByText('67', { exact: true }).click();
+  await expect(age).toHaveAttribute('aria-valuenow', '67');
+  await age.press('ArrowRight');
+  await expect(age).toHaveAttribute('aria-valuetext', '68, in 2058');
   await page.goto('.#/held');
   for (const i of [0, 1]) {
     await expect(page.locator('.held-section:not(.pension-pot) .ahead-figure').nth(i)).toContainText('at 68');
