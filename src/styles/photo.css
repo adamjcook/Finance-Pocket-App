@@ -33,16 +33,29 @@
   min-width: 0;
 }
 
-/* Home: a goal row's name with its picture. */
-.pot-who {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
+/* Home: a goal's picture sits beside its name, bar and note, the same size
+   and place as in the Held apart rows below. */
+.pot.with-photo {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 12px;
 }
 
-.pot-head:has(.pot-who) {
-  align-items: center;
+.pot.with-photo > * {
+  grid-column: 2;
+}
+
+.pot.with-photo > .avatar {
+  grid-area: 1 / 1 / span 3;
+  align-self: center;
+}
+
+/* Less room beside the picture, so a long name wraps rather than being cut. */
+.pot.with-photo .pot-name,
+.held-rows .held-row-name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
 }
 
 /* Held apart: each account's heading. */

@@ -111,12 +111,10 @@ function PayoffList({ state, payoffs, currency, today }: { state: SyncedState; p
   return (
     <div class="pots payoffs">
       {payoffs.map((p) => (
-        <div class="pot" key={p.account.id}>
+        <div class="pot with-photo" key={p.account.id}>
+          <Avatar state={state} account={p.account} />
           <div class="pot-head">
-            <span class="pot-who">
-              <Avatar state={state} account={p.account} size={28} />
-              <span class="pot-name">{p.name}</span>
-            </span>
+            <span class="pot-name">{p.name}</span>
             <span class="pot-figures num">
               <strong>{formatMoneyWhole(p.current, currency)}</strong> left
             </span>
@@ -145,12 +143,10 @@ function PotList({ state, pots, currency, today }: { state: SyncedState; pots: P
   return (
     <div class="pots payoffs">
       {pots.map((p) => (
-        <div class="pot" key={p.account.id}>
+        <div class="pot with-photo" key={p.account.id}>
+          <Avatar state={state} account={p.account} />
           <div class="pot-head">
-            <span class="pot-who">
-              <Avatar state={state} account={p.account} size={28} />
-              <span class="pot-name">{p.name}</span>
-            </span>
+            <span class="pot-name">{p.name}</span>
             <span class="pot-figures num">
               <strong>{formatMoneyWhole(p.current, currency)}</strong> of {formatMoneyWhole(p.goal, currency)}
             </span>
