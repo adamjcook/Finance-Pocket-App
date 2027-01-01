@@ -346,3 +346,23 @@ describe('goals due within a month', () => {
     expect(dueWithinMonth('2026-11-26', '2026-11-26')).toBe(false);
   });
 });
+
+describe('moving a card to a new bank', () => {
+  // The old card closes and the new one opens at the same instant, in either
+  // order once sorted; the balance must never count twice in between.
+  it.each(['a-new-reading', 'z-new-reading'])('leaves the debt peak alone (%s)', (id) => {
+    const moved = '2026-03-01T09:00:00.000Z';
+    const before = '2026-01-01T09:00:00.000Z';
+    const s = state({
+      accounts: [
+        account({ id: 'old', archived: true, archivedAt: moved }),
+        account({ id: 'new', createdAt: moved }),
+      ],
+      snapshots: [
+        snapshot({ id: 'first', accountId: 'old', balance: 1000_00, at: before, createdAt: before }),
+        snapshot({ id, accountId: 'new', balance: 800_00, at: moved, createdAt: moved }),
+      ],
+    });
+    expect(debtProgress(s, '2026-03-02')).toMatchObject({ current: 800_00, baseline: 1000_00, pct: 20 });
+  });
+});
