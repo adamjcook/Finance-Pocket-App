@@ -1,43 +1,45 @@
 /* ==========================================================================
    MC Bank design system (the FinPair project)
-   Graphite surfaces with the faintest lean towards the icon's green; the
-   icon's deep green owns actions and "where you are" (main buttons, the
-   selected tab, switches, focus, selection); teal and amber stay reserved
-   for data (growth vs. what's owed). Dark is the default; light is opt-in
-   per phone. Neutrals are the old graphite re-hued to the icon green in
-   OKLCH at very low chroma, so lightness and contrast are unchanged.
+   Green means one thing: the icon's deep green owns actions and "where you
+   are" (main buttons, the selected tab, switches, focus, selection) and
+   nothing else. The page, its contour lines and the greys are a neutral
+   stone, so the green stands out; blue and amber are reserved for data
+   (progress vs. what's owed), and stay apart for colour-blind eyes. Dark is
+   the default; light is opt-in per phone. Values are picked in OKLCH:
+   neutrals at hue 90 with barely any chroma.
    ========================================================================== */
 
 :root {
-  --bg: #0b0e0c;
-  /* The page behind the cards: a wash of the icon's green from the top
-     corner and faint contour lines (see body::before / ::after). */
-  --bg-wash: color-mix(in srgb, var(--brand) 36%, transparent);
-  --bg-wash-low: color-mix(in srgb, var(--brand) 17%, transparent);
-  --bg-line: rgb(150 205 175 / 0.12);
-  --surface: #151917;
-  --surface-2: #1e2321;
-  --surface-3: #2b302d;
+  --bg: #0e0d0c;
+  /* The page behind the cards: a soft neutral light from the top corner and
+     faint contour lines (see body::before / ::after). */
+  --bg-wash: rgb(255 250 240 / 0.07);
+  --bg-wash-low: rgb(255 250 240 / 0.035);
+  --bg-line: rgb(255 250 240 / 0.07);
+  --surface: #191817;
+  --surface-2: #22221f;
+  --surface-3: #302f2d;
   --separator: rgb(255 255 255 / 0.07);
-  --text: #f3f6f4;
-  --text-2: #a3a9a6;
-  --text-3: #858b88; /* ≥4.5:1 on --bg, --surface and --surface-2 */
+  --text: #f6f5f3;
+  --text-2: #a9a7a4;
+  --text-3: #8a8986; /* ≥4.5:1 on --bg, --surface and --surface-2 */
 
   /* The icon's green. --brand fills main actions (white text 6.3:1, and 3:1
      against the page so a button reads as a button); --brand-fg is the
      lighter green for marks on the dark page: the selected tab, focus,
-     selection, the caret (7.6:1). Kept apart from --accent, which is data. */
+     selection, the caret (7.6:1). Never used for data, which is --accent. */
   --brand: #346a51;
   --brand-fg: #68b08d;
   --primary: var(--brand);
   --primary-ink: #ffffff;
-  /* Ink on a teal --accent fill (milestone ticks). */
-  --on-accent: #0b0e0c;
+  /* Ink on an --accent fill (milestone ticks). */
+  --on-accent: #0e0d0c;
 
-  /* Growth, progress, positive change. A cyan-leaning teal (OKLCH hue ~184),
-     so data reads apart from the icon green (hue ~162) used for actions. */
-  --accent: #4dd7c6;
+  /* Growth, progress, positive change: a clear blue (OKLCH hue ~245), well
+     away from the icon green (hue ~162) used for actions. */
+  --accent: #79bbf3;
   --debt: #f2a65a; /* money owed */
+  --debt-line: var(--debt); /* the debt charts; brighter than the text in light mode */
   --danger: #ff6b6b;
   --focus: color-mix(in srgb, var(--brand-fg) 70%, transparent);
 
@@ -75,27 +77,28 @@
 }
 
 :root[data-theme='light'] {
-  --bg: #e7ede9;
-  --bg-wash: color-mix(in srgb, var(--brand) 19%, transparent);
-  --bg-wash-low: color-mix(in srgb, var(--brand) 9%, transparent);
-  --bg-line: rgb(47 94 72 / 0.17);
+  --bg: #eeedea;
+  --bg-wash: rgb(70 62 48 / 0.07);
+  --bg-wash-low: rgb(70 62 48 / 0.035);
+  --bg-line: rgb(70 62 48 / 0.1);
   --surface: #ffffff;
-  --surface-2: #eff2f0;
-  --surface-3: #e3e7e5;
-  --separator: rgb(15 30 20 / 0.08);
-  --text: #0f1210;
-  --text-2: #4b504d;
-  --text-3: #5c625f; /* ≥4.5:1 on --bg, --surface and --surface-2 */
+  --surface-2: #f2f1ee;
+  --surface-3: #e6e4e1;
+  --separator: rgb(30 26 18 / 0.08);
+  --text: #131311;
+  --text-2: #4e4d49;
+  --text-3: #605f5b; /* ≥4.5:1 on --bg, --surface and --surface-2 */
   --brand: #2f5e48; /* the icon's own green: white text 7.5:1 */
   --brand-fg: #2f5e48;
   --primary-ink: #ffffff;
   --on-accent: #ffffff;
-  --accent: #00756a; /* ≥4.5:1 on white, the bg and its own 14% pill tint */
-  --debt: #b85c0a;
+  --accent: #1c5fa1; /* ≥4.5:1 on white, the bg and its own 14% pill tint */
+  --debt: #914503; /* ≥4.5:1 on white, the bg and its own pill tints */
+  --debt-line: #b85c0a;
   --danger: #d92d20;
   /* A hairline edge as well as the lift, so white cards hold their shape on
      the pale page. */
-  --card-shadow: 0 0 0 1px rgb(15 30 20 / 0.07), 0 1px 2px rgb(16 24 40 / 0.05), 0 2px 6px rgb(16 24 40 / 0.06);
+  --card-shadow: 0 0 0 1px rgb(30 26 18 / 0.07), 0 1px 2px rgb(16 24 40 / 0.05), 0 2px 6px rgb(16 24 40 / 0.06);
   --chart-fill: 0.4;
   --overlay-shadow: 0 12px 32px rgb(16 24 40 / 0.16);
   --fw-body: 425;

@@ -36,7 +36,7 @@ body {
 }
 
 /* The background: fixed to the screen so it holds still while the cards
-   scroll over it. A wash of green rises from the top-right corner, a fainter
+   scroll over it. A soft light falls from the top-right corner, a fainter
    one settles bottom-left, and contour lines (scripts/gen-contours.py) map
    the ground between, as quiet as a watermark. */
 body::before,

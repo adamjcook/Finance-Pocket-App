@@ -4,11 +4,11 @@ import { createPortal } from 'preact/compat';
 /**
  * A one-off burst of the MC Bank mark's own pieces — little rings like the
  * one round the letters, and dots — in white, the mark's green, the app's
- * teal and a soft gold, thrown up from `origin` and falling away. Drawn on a canvas that ignores taps and removes itself when
+ * blue and a soft gold, thrown up from `origin` and falling away. Drawn on a canvas that ignores taps and removes itself when
  * done; skipped entirely with reduced motion.
  */
 
-const COLORS = ['#ffffff', '#5fae86', '#4dd7c6', '#f0d58c'];
+const COLORS = ['#ffffff', '#5fae86', '#79bbf3', '#f0d58c'];
 
 interface Piece {
   x: number;

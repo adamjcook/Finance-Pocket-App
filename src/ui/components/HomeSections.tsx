@@ -208,7 +208,7 @@ export function DebtCard({ state, today, progress: debt, checkIn, window, foreca
           <Change change={checkIn ? checkIn.cardChange : debt.delta30} goodWhen="down" window={window} currency={currency} />
         </div>
       </div>
-      <Chart series={debt.series} currency={currency} color="var(--debt)" />
+      <Chart series={debt.series} currency={currency} color="var(--debt-line)" />
       {forecast && (
         <p class="forecast-note">
           At this pace, the cards are clear by <strong>{monthName(forecast)}</strong>
@@ -232,7 +232,7 @@ export function LoansCard({ state, today, progress: loans, checkIn, window }: Ca
           <Change change={checkIn ? checkIn.loanChange : loans.delta30} goodWhen="down" window={window} currency={currency} />
         </div>
       </div>
-      {loans.series.length > 1 && <Chart series={loans.series} currency={currency} color="var(--debt)" />}
+      {loans.series.length > 1 && <Chart series={loans.series} currency={currency} color="var(--debt-line)" />}
       <PayoffList state={state} payoffs={payoffs.filter((p) => p.account.kind === 'loan')} currency={currency} today={today} />
     </div>
   );
@@ -318,7 +318,7 @@ const monthName = (ym: string) =>
   new Date(ym + '-01T00:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 /**
- * A total's recent move. Teal only for good news (debt down, savings up);
+ * A total's recent move. Blue only for good news (debt down, savings up);
  * a move the wrong way is stated plainly in neutral grey, never dressed up.
  * The window is "since the last update" while a check-in is showing, so the
  * cards can't contradict the card above them; otherwise the last 30 days.

@@ -122,7 +122,7 @@
 }
 
 /* Update mode: a mistyped amount says so in words, not just a red border. */
-/* A balance that looks like a slip: amber, not the teal "changed" border. */
+/* A balance that looks like a slip: amber, not the green "changed" border. */
 .update-row.typo .money-input input {
   border-color: var(--debt);
   background: color-mix(in srgb, var(--debt) 8%, var(--surface-2));
