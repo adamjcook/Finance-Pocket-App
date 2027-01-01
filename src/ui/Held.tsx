@@ -2,7 +2,7 @@ import { useEffect } from 'preact/hooks';
 import type { Account, SyncedState } from '../model/types';
 import { ACCOUNT_KIND_LABELS, JUNIOR_KINDS, PENSION_KINDS } from '../model/types';
 import { useApp } from '../model/store';
-import { bankLabel, lineage, roleName } from '../model/repo';
+import { bankLabel, lineage, roleName, withPerson } from '../model/repo';
 import { heldProgress, monthlyToTarget, dueWithinMonth, formatDay, toDay, todayISO, type SeriesPoint } from '../logic/progress';
 import { formatMoneyCompact, formatMoneyWhole } from '../logic/money';
 import { INFLATION_PCT, projectAccount, RANGE_PCT, roughly } from '../logic/projection';
@@ -19,9 +19,9 @@ import { PensionPotRow, PensionPotSection, POT_ID, type PotAccount } from './com
  * a whole card; each row opens this page, where the charts and goals live.
  */
 
-/** Pensions first, then children's accounts, each in the order they were added. */
+/** Pensions first, then children's accounts, each in the order they were added, ready to predict from. */
 export function heldAccounts(state: SyncedState): Account[] {
-  const active = state.accounts.filter((a) => !a.archived);
+  const active = state.accounts.filter((a) => !a.archived).map((a) => withPerson(state, a));
   return [
     ...active.filter((a) => PENSION_KINDS.includes(a.kind)),
     ...active.filter((a) => JUNIOR_KINDS.includes(a.kind)),

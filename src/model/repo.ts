@@ -201,7 +201,54 @@ export function updateSettings(
   return { ...state, settings: { ...state.settings, ...changes, ...stamp(ctx) } };
 }
 
+/** Save a partner's date of birth or retirement age (null clears it, along with any copy on their pensions). */
+export function setPerson(
+  state: SyncedState,
+  ctx: Ctx,
+  who: 'A' | 'B',
+  changes: { birthDate?: string | null; retireAge?: number | null },
+): SyncedState {
+  const settings: Parameters<typeof updateSettings>[2] = {};
+  if (changes.birthDate !== undefined) settings[`birthDate${who}`] = changes.birthDate;
+  if (changes.retireAge !== undefined) settings[`retireAge${who}`] = changes.retireAge;
+  let next = updateSettings(state, ctx, settings);
+  for (const a of state.accounts) {
+    if (a.kind !== 'pension' || a.owner !== who) continue;
+    const clear: { birthDate?: null; forecastAge?: null } = {};
+    if (changes.birthDate === null && a.birthDate) clear.birthDate = null;
+    if (changes.retireAge === null && a.forecastAge) clear.forecastAge = null;
+    if (Object.keys(clear).length) next = updateAccount(next, ctx, a.id, clear);
+  }
+  return next;
+}
+
 // ---- queries ----
+
+/**
+ * A partner's date of birth and retirement age: from Settings, else from one
+ * of their pensions, where these were set before Settings had them.
+ */
+export function personFor(state: SyncedState, who: 'A' | 'B'): { birthDate: string | null; retireAge: number | null } {
+  const theirs = state.accounts
+    .filter((a) => a.kind === 'pension' && a.owner === who)
+    .sort((a, b) => Number(a.archived) - Number(b.archived));
+  return {
+    birthDate: state.settings[`birthDate${who}`] ?? theirs.find((a) => a.birthDate)?.birthDate ?? null,
+    retireAge: state.settings[`retireAge${who}`] ?? theirs.find((a) => a.forecastAge)?.forecastAge ?? null,
+  };
+}
+
+/** An account ready to predict from: a partner's pension takes its date of birth and age from them. */
+export function withPerson(state: SyncedState, account: Account): Account {
+  if (account.kind !== 'pension' || account.owner === 'joint') return account;
+  const person = personFor(state, account.owner);
+  const { settings } = state;
+  return {
+    ...account,
+    birthDate: settings[`birthDate${account.owner}`] ?? account.birthDate ?? person.birthDate,
+    forecastAge: settings[`retireAge${account.owner}`] ?? account.forecastAge ?? person.retireAge,
+  };
+}
 
 /** Latest effective balance per account id. */
 export function latestBalances(state: SyncedState): Map<UUID, Snapshot> {

@@ -201,3 +201,19 @@
   margin-top: 2px;
   white-space: normal;
 }
+
+/* Predictions: a person's date of birth and retirement age, side by side. */
+.person-setting {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px;
+  gap: 8px;
+}
+
+.person-setting .row-title {
+  grid-column: 1 / -1;
+}
+
+.person-setting .field,
+.person-setting .field + .field {
+  margin: 0;
+}

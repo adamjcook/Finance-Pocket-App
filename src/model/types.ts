@@ -162,6 +162,15 @@ export interface Settings extends Meta {
    */
   paydayA?: PaydayRule | null;
   paydayB?: PaydayRule | null;
+  /**
+   * Each partner's date of birth (YYYY-MM-DD) and retirement age, for the
+   * predictions on all their pensions. Absent = whatever their pensions say
+   * (see personFor in repo.ts), as these used to be set on each account.
+   */
+  birthDateA?: string | null;
+  birthDateB?: string | null;
+  retireAgeA?: number | null;
+  retireAgeB?: number | null;
 }
 
 export interface T212Link {

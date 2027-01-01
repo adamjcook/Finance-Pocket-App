@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useApp, mutate, getStore } from '../model/store';
 import { partnerName } from './names';
-import { addAccount, aliasForAccount, photoFor, setPhoto, updateAccount, updateAlias } from '../model/repo';
-import type { AccountKind, Owner } from '../model/types';
+import { addAccount, aliasForAccount, personFor, photoFor, setPerson, setPhoto, updateAccount, updateAlias } from '../model/repo';
+import type { AccountKind, Owner, SyncedState } from '../model/types';
 import { ACCOUNT_KIND_LABELS, HELD_ONLY_KINDS, OWED_KINDS, POT_KINDS } from '../model/types';
 import { DEFAULT_GROWTH_PCT, DEFAULT_PENSION_AGE, INFLATION_PCT, JUNIOR_ISA_AGE, monthlyPaidIn } from '../logic/projection';
 import { formatMoneyWhole } from '../logic/money';
+import { formatDay } from '../logic/progress';
 import { MoneyInput } from './components/MoneyInput';
 import { DateInput } from './components/DateInput';
 import { PhotoField } from './components/PhotoField';
@@ -40,7 +41,10 @@ export function AccountForm({ id, fromHeld = false, focusPrediction = false }: P
   const [goalDate, setGoalDate] = useState(existing?.goalDate ?? '');
   const [promoEndsOn, setPromoEndsOn] = useState(existing?.promoEndsOn ?? '');
   // Pensions and Junior ISAs: what the "Looking ahead" prediction runs on.
-  const [birthDate, setBirthDate] = useState(existing?.birthDate ?? '');
+  // A date already on one partner's pension is theirs (see personFor), so it's
+  // not offered here, where changing whose it is would pass it to the other.
+  const ownPension = existing?.kind === 'pension' && existing.owner !== 'joint';
+  const [birthDate, setBirthDate] = useState(ownPension ? '' : (existing?.birthDate ?? ''));
   const [forecastAge, setForecastAge] = useState(String(existing?.forecastAge ?? DEFAULT_PENSION_AGE));
   // What's paid in and how often; older accounts only have an all-in monthly figure.
   const [paidIn, setPaidIn] = useState<number | null>(existing?.paidInMinor ?? existing?.monthlyInMinor ?? null);
@@ -73,6 +77,11 @@ export function AccountForm({ id, fromHeld = false, focusPrediction = false }: P
   const partner = partnerName(state.settings, app.device.me);
 
   const isHeld = HELD_ONLY_KINDS.includes(kind);
+  // A partner's pension takes its date of birth and age from them, set once
+  // for all their pensions; asked for here only if it isn't known yet.
+  const pensionOf = kind === 'pension' && owner !== 'joint' ? owner : null;
+  const person = pensionOf && personFor(state, pensionOf);
+  const personName = pensionOf === 'A' ? state.settings.partnerAName : state.settings.partnerBName;
   /** The prediction's settings, kept only on pensions and Junior ISAs. Blank or odd numbers fall back to the defaults. */
   const predictionFields = () => {
     if (!isHeld) {
@@ -82,8 +91,8 @@ export function AccountForm({ id, fromHeld = false, focusPrediction = false }: P
     const age = Math.round(Number(forecastAge));
     const pct = Number(growth.replace('%', '').trim());
     return {
-      birthDate: birthDate || null,
-      forecastAge: kind === 'pension' && forecastAge.trim() && age > 0 && age <= 120 ? age : null,
+      birthDate: pensionOf ? null : birthDate || null,
+      forecastAge: kind === 'pension' && !pensionOf && forecastAge.trim() && age > 0 && age <= 120 ? age : null,
       // Replaced by the three fields below once the form is saved.
       monthlyInMinor: null,
       paidInMinor: paying ? paidIn : null,
@@ -93,10 +102,24 @@ export function AccountForm({ id, fromHeld = false, focusPrediction = false }: P
     };
   };
 
+  const birthLabel = kind === 'junior_isa' ? 'Child’s date of birth' : pensionOf ? `${personName}’s date of birth` : 'Date of birth';
+
   const save = async () => {
     if (!name.trim()) return;
     const { device } = getStore();
     const ctx = { deviceId: device.deviceId };
+    /** Keep the owner's date of birth and age with them, not on the account. */
+    const keepPerson = (s: SyncedState): SyncedState => {
+      if (!pensionOf) return s;
+      const known = personFor(s, pensionOf);
+      const born = known.birthDate ?? (birthDate || null);
+      const age = known.retireAge ?? (ownPension ? null : existing?.forecastAge) ?? null;
+      const changes = {
+        ...(born && !s.settings[`birthDate${pensionOf}`] ? { birthDate: born } : {}),
+        ...(age && !s.settings[`retireAge${pensionOf}`] ? { retireAge: age } : {}),
+      };
+      return Object.keys(changes).length ? setPerson(s, ctx, pensionOf, changes) : s;
+    };
     // Only keep the extras that apply to this kind of account.
     const isPot = POT_KINDS.includes(kind);
     const extras = {
@@ -108,7 +131,7 @@ export function AccountForm({ id, fromHeld = false, focusPrediction = false }: P
     };
     if (existing) {
       await mutate((s) => {
-        let next = updateAccount(s, ctx, existing.id, {
+        let next = updateAccount(keepPerson(s), ctx, existing.id, {
           ...(alias ? {} : { name: name.trim() }),
           institution: institution.trim(),
           kind,
@@ -120,7 +143,7 @@ export function AccountForm({ id, fromHeld = false, focusPrediction = false }: P
       });
     } else {
       await mutate((s) => {
-        const { state: next, account } = addAccount(s, ctx, {
+        const { state: next, account } = addAccount(keepPerson(s), ctx, {
           name: name.trim(),
           institution: institution.trim(),
           kind,
@@ -278,22 +301,36 @@ export function AccountForm({ id, fromHeld = false, focusPrediction = false }: P
           <div class="card">
             <p class="form-intro">
               Predicts where this could get to
-              {kind === 'pension' ? ' by the age you choose' : ` by their ${JUNIOR_ISA_AGE}th birthday, when it becomes theirs`}
-              , on the Held apart page. Only the date of birth is needed; the rest start from sensible defaults.
+              {kind === 'pension' ? ' by retirement' : ` by their ${JUNIOR_ISA_AGE}th birthday, when it becomes theirs`}
+              , on the Held apart page.{' '}
+              {person?.birthDate
+                ? 'Everything below is optional.'
+                : 'Only the date of birth is needed; the rest start from sensible defaults.'}
             </p>
-            <label class="field">
-              <span>
-                {kind === 'pension' ? 'Date of birth' : 'Child’s date of birth'} <span class="field-tag needed">Needed</span>
-              </span>
-              <DateInput
-                label={kind === 'pension' ? 'Date of birth' : 'Child’s date of birth'}
-                value={birthDate}
-                onChange={setBirthDate}
-                inputRef={birthRef}
-              />
-              {kind === 'pension' && <p class="field-hint">Of whoever the pension is for.</p>}
-            </label>
-            {kind === 'pension' && (
+            {person?.birthDate ? (
+              <div class="field">
+                <span class="field-label">{personName}’s details</span>
+                <p class="person-line num">
+                  Born {formatDay(person.birthDate)}, retiring at {person.retireAge ?? DEFAULT_PENSION_AGE}
+                </p>
+                <p class="field-hint">The same for all of {personName}’s pensions. Change them in Settings, under Predictions.</p>
+              </div>
+            ) : (
+              <label class="field">
+                <span>
+                  {birthLabel} <span class="field-tag needed">Needed</span>
+                </span>
+                <DateInput label={birthLabel} value={birthDate} onChange={setBirthDate} inputRef={birthRef} />
+                {kind === 'pension' && (
+                  <p class="field-hint">
+                    {pensionOf
+                      ? `Just this once: it’s kept in Settings for all of ${personName}’s pensions.`
+                      : 'Of whoever the pension is for. Choose one of you under “Whose is it?” to set this just once, in Settings.'}
+                  </p>
+                )}
+              </label>
+            )}
+            {kind === 'pension' && !pensionOf && (
               <label class="field">
                 <span>
                   Predict up to age <span class="field-tag">Optional</span>

@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { useApp, mutate, getStore } from '../model/store';
-import { aliasForAccount, bankLabel, latestBalances, photoFor, roleName, switchBank, undoSwitch } from '../model/repo';
+import { aliasForAccount, bankLabel, latestBalances, photoFor, roleName, switchBank, undoSwitch, withPerson } from '../model/repo';
 import type { Account, Owner } from '../model/types';
 import { GROWTH_KINDS, HELD_ONLY_KINDS, OWED_KINDS } from '../model/types';
 import { currencySymbol, formatMoneyWhole } from '../logic/money';
@@ -65,7 +65,7 @@ export function SwitchBank({ id }: { id: string }) {
 
   const ownerName = (o: Owner) =>
     o === 'A' ? state.settings.partnerAName : o === 'B' ? state.settings.partnerBName : 'Joint';
-  const carried = carriedOver(old, currency, ownerName);
+  const carried = carriedOver(withPerson(state, old), currency, ownerName);
   if (photoFor(state, old.id)) carried.push('Its photo');
 
   const save = async () => {

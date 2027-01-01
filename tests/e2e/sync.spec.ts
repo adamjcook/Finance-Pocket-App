@@ -955,6 +955,7 @@ test('two pensions make one pot: together now, and together for retirement', asy
     await pot.getByRole('button', { name }).click();
     await page.getByLabel('Date of birth').fill(name === 'First SIPP' ? '1990-05-17' : '1992-05-17');
     await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByRole('heading', { name: 'Held apart' })).toBeVisible(); // saved, and back
     await page.goto('.#/held/pensions');
   }
   await expect(pot.locator('.ahead-sub')).toContainText('by 17 May 2058');
@@ -969,6 +970,39 @@ test('two pensions make one pot: together now, and together for retirement', asy
   expect(own).toEqual(parts);
   await page.goto('.#/');
   await expect(row).toContainText('together');
+});
+
+test('a date of birth is set once: from a pension or in Settings, for all of that person’s pensions', async ({ page }) => {
+  await completeSetup(page, 'Adam', 'Sam');
+  for (const name of ['SIPP', 'Work pension']) {
+    await addAccount(page, name, 'Pension', '20000');
+    await openAccount(page, name);
+    await page.getByRole('group', { name: 'Whose is it?' }).getByRole('button', { name: 'Adam' }).click();
+    if (name === 'SIPP') await page.getByLabel('Adam’s date of birth', { exact: true }).fill('1990-05-17');
+    // The second one already knows.
+    else await expect(page.locator('.person-line')).toHaveText('Born 17 May 1990, retiring at 66');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByRole('heading', { name: 'Accounts' })).toBeVisible();
+  }
+  await page.goto('.#/held');
+  await expect(page.locator('.held-section:not(.pension-pot) .ahead-figure')).toHaveCount(2);
+
+  // Settings has it too; a new retirement age there moves both.
+  await page.goto('.#/settings');
+  await expect(page.getByLabel('Your date of birth', { exact: true })).toHaveValue('1990-05-17');
+  await page.getByLabel('Your retirement age').fill('68');
+  await page.getByLabel('Your retirement age').press('Tab');
+  await page.goto('.#/held');
+  for (const i of [0, 1]) {
+    await expect(page.locator('.held-section:not(.pension-pot) .ahead-figure').nth(i)).toContainText('at 68');
+  }
+
+  // Cleared in Settings, it's gone everywhere.
+  await page.goto('.#/settings');
+  await page.getByRole('button', { name: 'Clear your date of birth' }).click();
+  await expect(page.getByLabel('Your date of birth', { exact: true })).toHaveValue('');
+  await page.goto('.#/held');
+  await expect(page.locator('.ahead-figure')).toHaveCount(0);
 });
 
 test('the payday summary: every update in the window adds up, then it goes once payday is over', async ({ page }) => {
