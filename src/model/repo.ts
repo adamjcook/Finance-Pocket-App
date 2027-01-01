@@ -244,6 +244,30 @@ export function aliasSeries(state: SyncedState, alias: Alias, today: string): Se
   return combinedDailySeries(virtual, today);
 }
 
+// ---- photos ----
+
+/** Set an account's photo, or remove it with null. */
+export function setPhoto(state: SyncedState, ctx: Ctx, accountId: UUID, data: string | null): SyncedState {
+  const photo = { id: accountId, data, ...stamp(ctx) };
+  return { ...state, photos: [...(state.photos ?? []).filter((p) => p.id !== accountId), photo] };
+}
+
+/**
+ * An account's photo, or null for its type's icon. Like the name, it follows
+ * the account across bank switches: without one of its own (or a removal), it
+ * shows the one from the account it moved from.
+ */
+export function photoFor(state: SyncedState, accountId: UUID): string | null {
+  if (!state.photos?.length) return null;
+  const own = state.photos.find((p) => p.id === accountId);
+  if (own) return own.data;
+  for (const id of lineage(state, accountId).reverse()) {
+    const photo = state.photos.find((p) => p.id === id);
+    if (photo) return photo.data;
+  }
+  return null;
+}
+
 // ---- names that stay across a bank switch ----
 //
 // An alias is the name a card or pot keeps when it moves bank ("Main card").

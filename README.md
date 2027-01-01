@@ -22,6 +22,8 @@ offline. The two phones stay in sync by literally showing each other QR codes.
 - *Made for bank-switchers*: open an account and choose **Move to a new bank**. It keeps its
   name (say, "Main card"), owner, goal and chart, the bank underneath changes, and the old
   account is archived. There's an Undo, and a balance transfer never counts as "paid off".
+- *Account photos*: add a photo to any account from its edit page; the rest show an icon for
+  their type. Photos go between phones by automatic sync and in backups, not by QR code.
 - *Goals on each account*: give a savings pot (say, the wedding fund) a target and date,
   or a card or loan a date to pay it off by; Home's Goals card shows the progress and the
   monthly amount each one takes.

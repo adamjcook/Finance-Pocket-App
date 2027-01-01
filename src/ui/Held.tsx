@@ -7,6 +7,7 @@ import { heldProgress, monthlyToTarget, dueWithinMonth, formatDay, toDay, todayI
 import { formatMoneyCompact, formatMoneyWhole } from '../logic/money';
 import { INFLATION_PCT, projectAccount, RANGE_PCT, roughly } from '../logic/projection';
 import { navigate } from '../router';
+import { Avatar } from './components/Avatar';
 import { Chart } from './components/Chart';
 import { Icon } from './components/Icon';
 
@@ -168,6 +169,7 @@ export function HeldRows({
         const ahead = projectAccount(a, p.current, today);
         return (
           <a class="held-row" href={`#/held/${a.id}`} key={a.id}>
+            <Avatar state={state} account={a} />
             <span class="held-row-main">
               <span class="held-row-name">{roleName(state, a)}</span>
               <span class="held-row-sub">
@@ -229,7 +231,10 @@ export function HeldPage({ focus }: { focus: string | null }) {
         const p = accountProgress(state, a, today);
         return (
           <section class={`dash-section held-section ${focus === a.id ? 'focused' : ''}`} id={`held-${a.id}`} key={a.id}>
-            <h2>{roleName(state, a)}</h2>
+            <div class="held-head">
+              <Avatar state={state} account={a} size={48} />
+              <h2>{roleName(state, a)}</h2>
+            </div>
             <div class="dash-body">
               <div class="figure-row">
                 <div class="grow">

@@ -11,6 +11,7 @@ import {
 } from '../../logic/progress';
 import { latestBalances, lineage, roleName } from '../../model/repo';
 import { GROWTH_KINDS, OWED_KINDS, POT_KINDS, type Account, type DeviceState, type SyncedState } from '../../model/types';
+import { Avatar } from './Avatar';
 import { Chart } from './Chart';
 import { Icon } from './Icon';
 import { ProgressRing } from './ProgressRing';
@@ -105,14 +106,17 @@ function MonthlyNote({ monthly, date, verb, currency, today }: { monthly: number
 }
 
 /** Each card's or loan's own pay-off goal, shown inside its card rather than in a separate Goals card. */
-function PayoffList({ payoffs, currency, today }: { payoffs: Payoff[]; currency: string; today: string }) {
+function PayoffList({ state, payoffs, currency, today }: { state: SyncedState; payoffs: Payoff[]; currency: string; today: string }) {
   if (payoffs.length === 0) return null;
   return (
     <div class="pots payoffs">
       {payoffs.map((p) => (
         <div class="pot" key={p.account.id}>
           <div class="pot-head">
-            <span class="pot-name">{p.name}</span>
+            <span class="pot-who">
+              <Avatar state={state} account={p.account} size={28} />
+              <span class="pot-name">{p.name}</span>
+            </span>
             <span class="pot-figures num">
               <strong>{formatMoneyWhole(p.current, currency)}</strong> left
             </span>
@@ -136,14 +140,17 @@ function PayoffList({ payoffs, currency, today }: { payoffs: Payoff[]; currency:
 }
 
 /** Savings-style goals ("£X of £Y"). */
-function PotList({ pots, currency, today }: { pots: Pot[]; currency: string; today: string }) {
+function PotList({ state, pots, currency, today }: { state: SyncedState; pots: Pot[]; currency: string; today: string }) {
   if (pots.length === 0) return null;
   return (
     <div class="pots payoffs">
       {pots.map((p) => (
         <div class="pot" key={p.account.id}>
           <div class="pot-head">
-            <span class="pot-name">{p.name}</span>
+            <span class="pot-who">
+              <Avatar state={state} account={p.account} size={28} />
+              <span class="pot-name">{p.name}</span>
+            </span>
             <span class="pot-figures num">
               <strong>{formatMoneyWhole(p.current, currency)}</strong> of {formatMoneyWhole(p.goal, currency)}
             </span>
@@ -207,7 +214,7 @@ export function DebtCard({ state, today, progress: debt, checkIn, window, foreca
           At this pace, the cards are clear by <strong>{monthName(forecast)}</strong>
         </p>
       )}
-      <PayoffList payoffs={payoffs.filter((p) => p.account.kind === 'credit_card')} currency={currency} today={today} />
+      <PayoffList state={state} payoffs={payoffs.filter((p) => p.account.kind === 'credit_card')} currency={currency} today={today} />
     </div>
   );
 }
@@ -226,7 +233,7 @@ export function LoansCard({ state, today, progress: loans, checkIn, window }: Ca
         </div>
       </div>
       {loans.series.length > 1 && <Chart series={loans.series} currency={currency} color="var(--debt)" />}
-      <PayoffList payoffs={payoffs.filter((p) => p.account.kind === 'loan')} currency={currency} today={today} />
+      <PayoffList state={state} payoffs={payoffs.filter((p) => p.account.kind === 'loan')} currency={currency} today={today} />
     </div>
   );
 }
@@ -302,7 +309,7 @@ export function SavingsCard({ state, device, today, progress: growth, checkIn, w
         </p>
       )}
       <Chart series={growth.series} currency={currency} color="var(--accent)" />
-      <PotList pots={savingsPots} currency={currency} today={today} />
+      <PotList state={state} pots={savingsPots} currency={currency} today={today} />
     </div>
   );
 }

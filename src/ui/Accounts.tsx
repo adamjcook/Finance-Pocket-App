@@ -4,6 +4,7 @@ import { addSnapshots, bankLabel, latestBalances, roleName } from '../model/repo
 import type { Account } from '../model/types';
 import { ACCOUNT_KIND_LABELS, GROWTH_KINDS, JUNIOR_KINDS, OWED_KINDS, PENSION_KINDS } from '../model/types';
 import { currencySymbol, formatMoney } from '../logic/money';
+import { Avatar } from './components/Avatar';
 import { MoneyInput } from './components/MoneyInput';
 import { navigate } from '../router';
 import { daysBetween, formatDay, PENSION_STALE_DAYS, STALE_AFTER_DAYS, toDay, todayISO } from '../logic/progress';
@@ -258,7 +259,7 @@ export function Accounts({ updating = false }: { updating?: boolean }) {
                 );
               }
               return (
-                <div class={`list-row account-row ${a.archived ? 'archived' : ''}`} key={a.id}>
+                <div class={`list-row account-row with-avatar ${a.archived ? 'archived' : ''}`} key={a.id}>
                   <div
                     class="account-main"
                     onClick={() => navigate(`/accounts/${a.id}`)}
@@ -271,14 +272,17 @@ export function Accounts({ updating = false }: { updating?: boolean }) {
                     role="button"
                     tabIndex={0}
                   >
-                    <div class="account-name">
-                      <span class="name-text">{roleName(state, a)}</span>
-                    </div>
-                    {/* Pills sit on the second line, after the bank, so they never
-                        squeeze the account name off the first. */}
-                    <div class="account-meta">
-                      <span class="meta-text">{bankLabel(state, a) || ACCOUNT_KIND_LABELS[a.kind]}</span>
-                      {pills(a)}
+                    <Avatar state={state} account={a} />
+                    <div class="account-text">
+                      <div class="account-name">
+                        <span class="name-text">{roleName(state, a)}</span>
+                      </div>
+                      {/* Pills sit on the second line, after the bank, so they never
+                          squeeze the account name off the first. */}
+                      <div class="account-meta">
+                        <span class="meta-text">{bankLabel(state, a) || ACCOUNT_KIND_LABELS[a.kind]}</span>
+                        {pills(a)}
+                      </div>
                     </div>
                   </div>
                   <span class={`balance ${latest ? '' : 'unset'}`}>

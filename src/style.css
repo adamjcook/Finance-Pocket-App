@@ -13,5 +13,6 @@
 @import './styles/toast.css'; /* The app-update toast */
 @import './styles/home-cards.css'; /* Home: Held apart, and the check-in, payday and news cards */
 @import './styles/story.css'; /* Our story so far */
+@import './styles/photo.css'; /* account photos and type icons */
 @import './styles/motion.css'; /* The net-worth celebration and other motion */
 @import './styles/settings.css'; /* Settings */

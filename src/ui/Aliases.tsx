@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { useApp, mutate, getStore } from '../model/store';
 import { aliasSeries, bankLabel, updateAlias } from '../model/repo';
 import { toDay, todayISO } from '../logic/progress';
+import { Avatar } from './components/Avatar';
 import { Chart } from './components/Chart';
 import { Icon } from './components/Icon';
 import { navigate } from '../router';
@@ -50,6 +51,7 @@ export function Aliases() {
         return (
           <div class="card switch-card" key={al.id}>
             <div class="row spread" style="align-items:flex-start">
+              {now && <Avatar state={state} account={now} />}
               <div class="grow">
                 <div class="row-title">{al.name}</div>
                 <div class="row-sub" style="margin-top:2px">

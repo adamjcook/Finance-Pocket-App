@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useApp, mutate, getStore } from '../model/store';
 import { partnerName } from './names';
-import { addAccount, aliasForAccount, updateAccount, updateAlias } from '../model/repo';
+import { addAccount, aliasForAccount, photoFor, setPhoto, updateAccount, updateAlias } from '../model/repo';
 import type { AccountKind, Owner } from '../model/types';
 import { ACCOUNT_KIND_LABELS, HELD_ONLY_KINDS, OWED_KINDS, POT_KINDS } from '../model/types';
 import { DEFAULT_GROWTH_PCT, DEFAULT_PENSION_AGE, INFLATION_PCT, JUNIOR_ISA_AGE, monthlyPaidIn } from '../logic/projection';
 import { formatMoneyWhole } from '../logic/money';
 import { MoneyInput } from './components/MoneyInput';
 import { DateInput } from './components/DateInput';
+import { PhotoField } from './components/PhotoField';
+import { relayReady } from '../sync/relay';
 import { currencySymbol } from '../logic/money';
 import { navigate } from '../router';
 import { Icon } from './components/Icon';
@@ -27,6 +29,9 @@ export function AccountForm({ id, fromHeld = false, focusPrediction = false }: P
   const alias = existing && app ? aliasForAccount(app.state, existing.id) : undefined;
 
   const [name, setName] = useState(alias?.name ?? existing?.name ?? '');
+  const savedPhoto = existing && app ? photoFor(app.state, existing.id) : null;
+  const [photo, setPhotoData] = useState(savedPhoto);
+  const [placingPhoto, setPlacingPhoto] = useState(false);
   const [institution, setInstitution] = useState(existing?.institution ?? '');
   const [kind, setKind] = useState<AccountKind>(existing?.kind ?? 'credit_card');
   const [owner, setOwner] = useState<Owner>(existing?.owner ?? 'joint');
@@ -103,24 +108,28 @@ export function AccountForm({ id, fromHeld = false, focusPrediction = false }: P
     };
     if (existing) {
       await mutate((s) => {
-        const next = updateAccount(s, ctx, existing.id, {
+        let next = updateAccount(s, ctx, existing.id, {
           ...(alias ? {} : { name: name.trim() }),
           institution: institution.trim(),
           kind,
           owner,
           ...extras,
         });
-        return alias && alias.name !== name.trim() ? updateAlias(next, ctx, alias.id, { name: name.trim() }) : next;
+        if (alias && alias.name !== name.trim()) next = updateAlias(next, ctx, alias.id, { name: name.trim() });
+        return photo !== savedPhoto ? setPhoto(next, ctx, existing.id, photo) : next;
       });
     } else {
-      await mutate((s) => addAccount(s, ctx, {
-        name: name.trim(),
-        institution: institution.trim(),
-        kind,
-        owner,
-        openingBalance: opening,
-        ...extras,
-      }).state);
+      await mutate((s) => {
+        const { state: next, account } = addAccount(s, ctx, {
+          name: name.trim(),
+          institution: institution.trim(),
+          kind,
+          owner,
+          openingBalance: opening,
+          ...extras,
+        });
+        return photo ? setPhoto(next, ctx, account.id, photo) : next;
+      });
     }
     // Back where it was opened from, unless it's no longer held apart.
     navigate(fromHeld && HELD_ONLY_KINDS.includes(kind) ? back.route : '/accounts');
@@ -149,6 +158,17 @@ export function AccountForm({ id, fromHeld = false, focusPrediction = false }: P
       </header>
 
       <div class="card">
+        <PhotoField
+          photo={photo}
+          kind={kind}
+          note={
+            photo && !relayReady()
+              ? 'Photos reach your partner’s phone by automatic sync, not by QR code. It’s off on this phone.'
+              : undefined
+          }
+          onChange={setPhotoData}
+          onEditing={setPlacingPhoto}
+        />
         <label class="field">
           <span>Name</span>
           <input
@@ -373,8 +393,8 @@ export function AccountForm({ id, fromHeld = false, focusPrediction = false }: P
         </section>
       )}
       <div class="stack" style="margin-top:20px">
-        <button class="btn-primary btn-big" disabled={!name.trim()} onClick={() => void save()}>
-          {existing ? 'Save changes' : 'Add account'}
+        <button class="btn-primary btn-big" disabled={!name.trim() || placingPhoto} onClick={() => void save()}>
+          {placingPhoto ? 'Finish the photo first' : existing ? 'Save changes' : 'Add account'}
         </button>
         <button class="btn-big btn-quiet" onClick={() => navigate(back.route)}>
           Cancel

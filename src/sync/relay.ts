@@ -79,6 +79,11 @@ export function relayReady(): boolean {
   return !!device.relay?.key && device.relay.enabled !== false && workerReady(state.settings.t212);
 }
 
+/** Which photos a state holds, to tell when they've changed: ids and edit times. */
+function photoStamp(state: SyncedState): string {
+  return (state.photos ?? []).map((p) => `${p.id}@${p.updatedAt}@${p.updatedBy}`).sort().join('|');
+}
+
 async function fingerprint(state: SyncedState): Promise<string> {
   return stateHash(state);
 }
@@ -91,7 +96,8 @@ export async function pushNow(notify?: { title: string; body: string }): Promise
   if (!relayReady()) return;
   const { state, device } = getStore();
   const hash = await fingerprint(state);
-  if (!notify && device.relay?.pushedHash === hash) return;
+  const photos = photoStamp(state);
+  if (!notify && device.relay?.pushedHash === hash && (device.relay.pushedPhotos ?? '') === photos) return;
   const at = new Date().toISOString();
   const sealed = await encryptPayload(device.relay!.key, buildPayload(state, device.deviceId));
   await call(state.settings.t212!, '/relay', {
@@ -101,7 +107,7 @@ export async function pushNow(notify?: { title: string; body: string }): Promise
       notify: notify ? { ...notify, exceptEndpoint: device.push?.enabled ? await ownEndpoint() : null } : undefined,
     }),
   });
-  await patchDevice({ relay: { ...getStore().device.relay!, pushedHash: hash } });
+  await patchDevice({ relay: { ...getStore().device.relay!, pushedHash: hash, pushedPhotos: photos } });
 }
 
 async function ownEndpoint(): Promise<string | null> {
@@ -122,7 +128,9 @@ export async function pullNow(): Promise<boolean> {
     const channel = relay.channel ?? (await relayChannel(relay.key));
     const { slots } = await call<{ slots: Slot[] }>(state.settings.t212!, `/relay?channel=${channel}`);
     let merged = false;
-    const seen = { ...(relay.seen ?? {}) };
+    // The version before photos merged a copy without them and marked it seen;
+    // the first check after updating reads every copy again to pick them up.
+    const seen = relay.readsPhotos ? { ...(relay.seen ?? {}) } : {};
     let partnerHash = relay.partnerHash ?? null;
     for (const slot of slots) {
       if (slot.deviceId === device.deviceId || seen[slot.deviceId] === slot.at) continue;
@@ -133,7 +141,7 @@ export async function pullNow(): Promise<boolean> {
       merged = true;
     }
     await patchDevice({
-      relay: { ...getStore().device.relay!, seen, partnerHash, checkedAt: new Date().toISOString(), error: null },
+      relay: { ...getStore().device.relay!, seen, partnerHash, readsPhotos: true, checkedAt: new Date().toISOString(), error: null },
     });
     return merged;
   } catch (err) {
