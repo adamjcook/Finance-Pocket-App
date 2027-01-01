@@ -120,12 +120,16 @@ export function kindTotals(state: SyncedState, kinds: AccountKind[], today: stri
 /**
  * Highest combined total at any snapshot moment (not collapsed to days), so a
  * card added and paid down on the same day still counts its true peak.
+ * Readings at the same instant count as one moment: a move to a new bank
+ * closes the old account and opens the new one together, and must not count
+ * the balance twice in between.
  */
 export function peakCombined(effective: Snapshot[]): number {
   const carry = new Map<string, number>();
   let peak = 0;
-  for (const s of effective) {
+  for (const [i, s] of effective.entries()) {
     carry.set(s.accountId, s.balance);
+    if (effective[i + 1]?.at === s.at) continue;
     let sum = 0;
     for (const v of carry.values()) sum += v;
     if (sum > peak) peak = sum;

@@ -115,13 +115,6 @@
   margin-top: 18px;
 }
 
-/* The end of the payday update: tinted with the growth colour so it reads as
-   good news at a glance, in either theme. */
-.home-card.checkin {
-  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
-  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
-}
-
 .home-card-head {
   display: flex;
   align-items: flex-start;
@@ -144,7 +137,7 @@
 
 /* Payday's own mark, shared by the payday card and the summary it becomes,
    so it reads apart from the news line. Green on the payday card (it's an
-   action waiting); teal on the summary, like the rest of its good news. */
+   action waiting); teal on the summary, like the progress it reports. */
 .payday-mark {
   display: grid;
   place-items: center;
