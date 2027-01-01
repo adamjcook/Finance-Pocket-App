@@ -168,12 +168,14 @@
   display: contents;
 }
 
-.held-rows .avatar,
+.held-rows .held-row > .avatar,
+.held-rows .avatar-pair,
 .held-rows .row-chevron {
   grid-row: 1 / span 3;
 }
 
-.held-rows .avatar {
+.held-rows .held-row > .avatar,
+.held-rows .avatar-pair {
   grid-column: 1;
 }
 
@@ -195,4 +197,62 @@
 
 .held-rows .held-row-ahead {
   grid-area: 3 / 2 / auto / span 2;
+}
+
+/* ---- our pension pot (components/PensionPot.tsx) ----------------------------- */
+
+/* Two pictures in the space of one: the second sits over the first's corner. */
+.avatar-pair {
+  position: relative;
+  flex: none;
+}
+
+.avatar-pair .avatar {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.avatar-pair .avatar + .avatar {
+  top: auto;
+  left: auto;
+  right: 0;
+  bottom: 0;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+.avatar-pair .icon {
+  width: 62%;
+  height: 62%;
+}
+
+.pot-parts {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pot-parts li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--separator);
+  font-weight: var(--fw-strong);
+}
+
+.pot-part-name,
+.pot-part-when {
+  display: block;
+  font-weight: var(--fw-body);
+  overflow-wrap: anywhere;
+}
+
+.pot-part-when {
+  font-size: var(--fs-footnote);
+  color: var(--text-2);
+}
+
+.pension-pot .ahead-empty .btn-sm {
+  margin: 0 8px 8px 0;
 }

@@ -934,6 +934,43 @@ test('a pension and a Junior ISA: their own cards and lines, never in net worth'
   await expect(page.locator('.net-worth')).toContainText('£1,000');
 });
 
+test('two pensions make one pot: together now, and together for retirement', async ({ page }) => {
+  await completeSetup(page, 'Adam', 'Sam');
+  await addAccount(page, 'First SIPP', 'Pension', '40000');
+  await page.goto('.#/');
+  await expect(page.locator('.held-row')).toHaveCount(1); // one pension isn't a pot
+
+  await addAccount(page, 'Second SIPP', 'Pension', '10000');
+  await page.goto('.#/');
+  const row = page.locator('.held-row', { hasText: 'Our pension pot' });
+  await expect(row).toContainText('£50,000');
+  await expect(row).not.toContainText('Heading for');
+  await row.click();
+  const pot = page.locator('.held-section.focused');
+  await expect(pot.locator('h2')).toHaveText('Our pension pot');
+  await expect(pot.locator('.big-number')).toHaveText('£50,000');
+
+  // It waits for both dates of birth rather than leaving one out of the total.
+  for (const name of ['First SIPP', 'Second SIPP']) {
+    await pot.getByRole('button', { name }).click();
+    await page.getByLabel('Date of birth').fill(name === 'First SIPP' ? '1990-05-17' : '1992-05-17');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await page.goto('.#/held/pensions');
+  }
+  await expect(pot.locator('.ahead-sub')).toContainText('by 17 May 2058');
+  const pounds = async (l: import('@playwright/test').Locator) =>
+    (await l.allInnerTexts()).map((t) => Number(t.replace(/[^0-9]/g, '')));
+  const [total] = await pounds(pot.locator('.ahead-figure .num'));
+  const parts = await pounds(pot.locator('.pot-parts .num'));
+  expect(parts).toHaveLength(2);
+  expect(parts[0] + parts[1]).toBe(total);
+  // …and each part is the figure in that pension's own section.
+  const own = await pounds(page.locator('.held-section:not(.pension-pot) .ahead-figure .num'));
+  expect(own).toEqual(parts);
+  await page.goto('.#/');
+  await expect(row).toContainText('together');
+});
+
 test('the payday summary: every update in the window adds up, then it goes once payday is over', async ({ page }) => {
   // Paydays left at the default (the day before the last working day), so
   // November's window is Fri 27 Nov – Wed 2 Dec. The phone's clock starts on payday.

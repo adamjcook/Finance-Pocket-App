@@ -108,3 +108,43 @@ export function projectAccount(account: Account, balance: number, today: string)
   }
   return { end, age, points, final: points[points.length - 1], monthlyIn, growthPct };
 }
+
+/** Several pensions as one pot, or null until there's anything left to predict. */
+export interface PotProjection {
+  /** When the last of them gets to its age. */
+  end: string;
+  points: ProjectionPoint[];
+  final: ProjectionPoint;
+  /** What each comes to at its own age, in the order given; these add up to `about`. */
+  parts: number[];
+  about: number;
+}
+
+/**
+ * Pensions added together, each counted at its own age, so the total is the
+ * sum of the predictions shown for each. People reach retirement in different
+ * years: a pot that gets there first is held as it stood then, with nothing
+ * taken out and no more growth. One whose age has already passed has no
+ * projection and counts as it is today.
+ */
+export function projectPot(pots: { projection: Projection | null; balance: number }[]): PotProjection | null {
+  const running = pots.flatMap((p) => (p.projection ? [p.projection] : []));
+  if (running.length === 0) return null;
+  const last = running.reduce((a, b) => (b.end > a.end ? b : a));
+  // Every projection steps through the same months from today, so the nth
+  // points line up, and one that has finished stays on its last.
+  const points = last.points.map(({ day }, i) => {
+    const sum: ProjectionPoint = { day, value: 0, low: 0, high: 0 };
+    for (const { projection, balance } of pots) {
+      const at = projection
+        ? projection.points[Math.min(i, projection.points.length - 1)]
+        : { value: balance, low: balance, high: balance };
+      sum.value += at.value;
+      sum.low += at.low;
+      sum.high += at.high;
+    }
+    return sum;
+  });
+  const parts = pots.map((p) => roughly(p.projection ? p.projection.final.value : p.balance));
+  return { end: last.end, points, final: points[points.length - 1], parts, about: parts.reduce((a, b) => a + b, 0) };
+}

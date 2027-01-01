@@ -10,6 +10,7 @@ import { navigate } from '../router';
 import { Avatar } from './components/Avatar';
 import { Chart } from './components/Chart';
 import { Icon } from './components/Icon';
+import { PensionPotRow, PensionPotSection, POT_ID, type PotAccount } from './components/PensionPot';
 
 /**
  * Money held apart from net worth: pensions (can't be used yet) and
@@ -25,6 +26,16 @@ export function heldAccounts(state: SyncedState): Account[] {
     ...active.filter((a) => PENSION_KINDS.includes(a.kind)),
     ...active.filter((a) => JUNIOR_KINDS.includes(a.kind)),
   ];
+}
+
+/** The pensions to show as one pot, once there are at least two; otherwise none. */
+function potAccounts(state: SyncedState, today: string): PotAccount[] {
+  const pensions = heldAccounts(state).filter((a) => PENSION_KINDS.includes(a.kind));
+  if (pensions.length < 2) return [];
+  return pensions.map((account) => {
+    const { current, delta30 } = accountProgress(state, account, today);
+    return { account, current, delta30 };
+  });
 }
 
 /**
@@ -161,8 +172,18 @@ export function HeldRows({
   window: string;
 }) {
   const currency = state.settings.currency;
+  const pots = potAccounts(state, today);
   return (
     <div class="dash-body held-rows">
+      {pots.length > 0 && (
+        <PensionPotRow
+          state={state}
+          pots={pots}
+          moved={pots.reduce((sum, p) => sum + change(p.account, accountProgress(state, p.account, today)), 0)}
+          window={window}
+          today={today}
+        />
+      )}
       {heldAccounts(state).map((a) => {
         const p = accountProgress(state, a, today);
         const moved = change(a, p);
@@ -200,7 +221,7 @@ export function HeldRows({
   );
 }
 
-/** #/held and #/held/<accountId>: every held account with its chart and goal. */
+/** #/held and #/held/<accountId or 'pensions'>: the pension pot, then every held account with its chart and goal. */
 export function HeldPage({ focus }: { focus: string | null }) {
   const app = useApp();
   useEffect(() => {
@@ -212,6 +233,7 @@ export function HeldPage({ focus }: { focus: string | null }) {
   const today = toDay(todayISO());
   const currency = state.settings.currency;
   const accounts = heldAccounts(state);
+  const pots = potAccounts(state, today);
 
   return (
     <div>
@@ -227,6 +249,7 @@ export function HeldPage({ focus }: { focus: string | null }) {
         </p>
       </header>
       {accounts.length === 0 && <p class="empty-note">No pensions or Junior ISAs yet. Add one from Accounts.</p>}
+      {pots.length > 0 && <PensionPotSection state={state} pots={pots} today={today} focused={focus === POT_ID} />}
       {accounts.map((a) => {
         const p = accountProgress(state, a, today);
         return (
