@@ -1109,6 +1109,7 @@ test('the payday summary: every update in the window adds up, then it goes once 
   // Payday, nothing saved yet: the nudge.
   await page.goto('.#/');
   await expect(page.locator('.home-card.payday')).toContainText('It’s payday');
+  await expect(page.locator('.home-card.payday .gilt.lit')).toHaveCount(1);
   await expect(page.locator('.month-verdict')).toHaveCount(0);
 
   // Two saves on payday add up into one summary.
@@ -1166,6 +1167,7 @@ test('a payday that went backwards isn’t “nicely done”, whatever its miles
   await expect(card.locator('.checkin-total')).toContainText('down £550');
   await expect(card.locator('.milestones')).toContainText('Lowest card debt yet');
   await expect(card.locator('.positive')).toHaveCount(0);
+  await expect(card.locator('.gilt')).toHaveCount(0); // nor is it edged in gold
 });
 
 test('backups: Settings asks for one once there is history, saving it clears the ask, and it restores on a new phone', async ({

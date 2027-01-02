@@ -17,6 +17,7 @@ import { getStore, mutate, patchDevice } from '../../model/store';
 import { addSnapshots, voidSnapshot } from '../../model/repo';
 import { navigate } from '../../router';
 import { CountUp } from './CountUp';
+import { Gilt } from './Gilt';
 import { Icon } from './Icon';
 import { showUndo } from './UndoToast';
 
@@ -134,6 +135,8 @@ export function CheckInCard({
 
   return (
     <section class={`home-card checkin ${celebrate ? 'celebrate' : ''}`} ref={card} tabIndex={-1} aria-label={title}>
+      {/* Gold is for a payday to be pleased with; its light waits for the confetti to clear. */}
+      {anyGood && <Gilt key={checkIn.at} delay={celebrate ? 2300 : 400} />}
       <JustSaved at={checkIn.at} text={`${title}.${net !== 0 ? ` Net worth ${change(net)}.` : ''}`} />
       <div class="home-card-head">
         <PaydayMark />
@@ -288,6 +291,7 @@ export function PaydayCard({
   const since = lastUpdate ? daysBetween(lastUpdate, today) : null;
   return (
     <section class="home-card payday">
+      <Gilt delay={400} />
       <div class="home-card-head">
         <PaydayMark />
         <div class="grow">
