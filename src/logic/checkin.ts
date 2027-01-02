@@ -165,6 +165,24 @@ export function looksLikeATypo(was: number | null, now: number | null): boolean 
 }
 
 /**
+ * Changes as whole pounds that add up to their whole-pound total. Rounding
+ * each on its own can leave the sum £1 out (two of £100.50 come to £201, not
+ * £202), so any difference goes to whichever was rounded the most.
+ */
+export function wholeChanges(changes: number[]): { parts: number[]; total: number } {
+  const parts = changes.map((c) => Math.round(c / 100));
+  const total = Math.round(changes.reduce((sum, c) => sum + c, 0) / 100);
+  let left = total - parts.reduce((sum, p) => sum + p, 0);
+  while (left !== 0) {
+    const step = Math.sign(left);
+    const errors = parts.map((p, i) => (changes[i] / 100 - p) * step);
+    parts[errors.indexOf(Math.max(...errors))] += step;
+    left -= step;
+  }
+  return { parts: parts.map((p) => p * 100), total: total * 100 };
+}
+
+/**
  * One payday update as recorded in the shared history: every balance saved
  * together, at one moment, on one phone. Worked out from the synced
  * snapshots, so both phones see the same update — and it survives the app

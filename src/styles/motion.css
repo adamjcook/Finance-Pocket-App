@@ -1,7 +1,7 @@
 /* ---- net-worth celebration ---------------------------------------------------
-   After an update that leaves the two of you better off: net worth's change
-   counts up from nothing (components/CountUp.tsx, 150–1050ms), then as it
-   lands the pill pops, the confetti bursts from it, and the header mark does the launch splash's gesture in small —
+   After an update that leaves the two of you better off: the payday card's
+   total counts up (components/CountUp.tsx, 150–1050ms), then as it
+   lands the figure pops, the confetti bursts from it, and the header mark does the launch splash's gesture in small —
    circles draw together, the shared lens brightens. The check-in card rises
    in first and its milestone ticks pop one after another. Plays once. */
 
@@ -24,7 +24,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .net-change .delta.celebrate {
+  .checkin.celebrate .checkin-total .checkin-sum {
     animation: gain-pop 420ms cubic-bezier(0.16, 1, 0.3, 1) 1000ms both;
   }
 
