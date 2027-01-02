@@ -162,6 +162,15 @@ export interface Settings extends Meta {
    */
   paydayA?: PaydayRule | null;
   paydayB?: PaydayRule | null;
+  /**
+   * Each partner's date of birth (YYYY-MM-DD) and retirement age, for the
+   * predictions on all their pensions. Absent = whatever their pensions say
+   * (see personFor in repo.ts), as these used to be set on each account.
+   */
+  birthDateA?: string | null;
+  birthDateB?: string | null;
+  retireAgeA?: number | null;
+  retireAgeB?: number | null;
 }
 
 export interface T212Link {
@@ -200,12 +209,13 @@ export type Theme = 'dark' | 'light' | 'system';
 
 /**
  * Home's cards. Savings goals live inside the savings card; pensions and
- * Junior ISAs share one compact 'held' card. (Phones that stored the older
+ * Junior ISAs share one compact 'held' card, until there are two pensions:
+ * then those are the 'pot' card. (Phones that stored the older
  * 'goals', 'pension' or 'junior' keys have them dropped on load.)
  */
-export type DashboardSectionKey = 'growth' | 'debt' | 'loans' | 'held';
+export type DashboardSectionKey = 'growth' | 'debt' | 'loans' | 'pot' | 'held';
 // Clearing the card debt is the first job, so it leads on a new phone.
-export const DEFAULT_DASHBOARD_ORDER: DashboardSectionKey[] = ['debt', 'growth', 'loans', 'held'];
+export const DEFAULT_DASHBOARD_ORDER: DashboardSectionKey[] = ['debt', 'growth', 'loans', 'pot', 'held'];
 
 /** Which reminders this phone wants (Settings → Reminders). */
 export interface ReminderPrefs {

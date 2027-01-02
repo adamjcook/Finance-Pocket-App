@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { useApp, mutate, getStore, patchDevice } from '../model/store';
 import { partnerName } from './names';
-import { roleName, updateSettings, voidSnapshot } from '../model/repo';
+import { personFor, roleName, setPerson, updateSettings, voidSnapshot } from '../model/repo';
 import { effectiveSnapshots, formatDay, toDay, todayISO } from '../logic/progress';
 import { asSyncPayload } from '../sync/codec';
 import { saveBackup } from '../model/backup';
@@ -18,6 +18,9 @@ import {
 import { mergePayload } from '../sync/apply';
 import { currencySymbol, formatMoney } from '../logic/money';
 import { MoneyInput } from './components/MoneyInput';
+import { AgeWheel } from './components/AgeWheel';
+import { DateInput } from './components/DateInput';
+import { DEFAULT_PENSION_AGE, JUNIOR_ISA_AGE } from '../logic/projection';
 import { Icon } from './components/Icon';
 import { APP_NAME } from '../appName';
 import { paydayRules } from '../logic/payday';
@@ -163,6 +166,33 @@ export function Settings() {
     );
   };
 
+  // Each partner's date of birth and retirement age, for all their predictions.
+  const savePerson = (who: 'A' | 'B', changes: Parameters<typeof setPerson>[3]) =>
+    void mutate((s) => setPerson(s, ctx(), who, changes));
+  const personRows = (who: 'A' | 'B', label: string, whose: string) => {
+    const { birthDate, retireAge } = personFor(state, who);
+    return (
+      <div class="list-row person-setting" key={who}>
+        <span class="row-title">{label}</span>
+        <label class="field">
+          <span>Date of birth</span>
+          <DateInput
+            label={`${whose} date of birth`}
+            value={birthDate ?? ''}
+            // A year half typed on a keyboard ("0019") isn't one to save yet.
+            onChange={(v) => (!v || v >= '1900') && savePerson(who, { birthDate: v || null })}
+          />
+        </label>
+        <AgeWheel
+          value={retireAge ?? DEFAULT_PENSION_AGE}
+          label={`${whose} retirement age`}
+          yearAt={birthDate ? (age) => Number(birthDate.slice(0, 4)) + age : undefined}
+          onSave={(age) => savePerson(who, { retireAge: age })}
+        />
+      </div>
+    );
+  };
+
   const fixSnapshots = fixAccountId
     ? effectiveSnapshots(state.snapshots, state.voids)
         .filter((s) => s.accountId === fixAccountId)
@@ -263,6 +293,17 @@ export function Settings() {
           {device.me
             ? `The names are shared: change one here and it changes on ${theirPhone} too. Each phone shows its own owner as “You”.`
             : 'The names are shared: change one here and it changes on your partner’s phone too.'}
+        </p>
+      </section>
+
+      <section class="group">
+        <h2 class="group-label">Predictions</h2>
+        <div class="list">
+          {people.map((who, i) => device.me && i === 0 ? personRows(who, 'You', 'Your') : personRows(who, nameOf(who), `${nameOf(who)}’s`))}
+        </div>
+        <p class="group-footer">
+          Set these once and they’re used for the predictions on all your pensions. A child’s date of birth goes on their
+          Junior ISA instead, as that runs to age {JUNIOR_ISA_AGE}. Shared with {theirPhone}.
         </p>
       </section>
 

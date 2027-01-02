@@ -61,12 +61,38 @@
   font-weight: var(--fw-strong);
 }
 
-.held-section {
-  scroll-margin-top: 16px;
+/* The card's caveats, once for everything on it. */
+.held-rows-note {
+  padding: 6px 0 8px;
+  font-size: var(--fs-caption);
+  color: var(--text-3);
 }
 
-.held-section.focused {
-  box-shadow: 0 0 0 2px var(--brand-fg);
+/* A held account's page, and the pension pot's: picture and name, then one card. */
+.held-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 14px;
+  padding: 10px 0 18px;
+}
+
+.held-header h1 {
+  overflow-wrap: anywhere;
+  outline: none; /* focused for screen readers, not for keys */
+}
+
+.held-header .lede {
+  grid-column: 1 / -1;
+}
+
+/* No heading inside the card: the page's name is right above it. */
+.held-body {
+  padding-top: 18px;
+}
+
+.held-switch {
+  margin-top: 18px;
 }
 
 .held-goal {
@@ -406,16 +432,7 @@ button.sync-line:active:not(:disabled) {
    estimate. The chart's dashed line and shaded band say "prediction". */
 
 .ahead {
-  margin-top: 20px;
-  padding-top: 18px;
-  border-top: 1px solid var(--separator);
-}
-
-.ahead h3 {
-  font-size: var(--fs-subhead);
-  font-weight: var(--fw-label);
-  color: var(--text-2);
-  margin-bottom: 6px;
+  margin-top: 18px;
 }
 
 .ahead-figure {

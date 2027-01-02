@@ -112,7 +112,8 @@
   letter-spacing: 0;
 }
 
-.dash-section.dragging h2 {
+/* Folded to its title while reordering. */
+.dash-section h2:only-child {
   padding-bottom: 14px;
 }
 

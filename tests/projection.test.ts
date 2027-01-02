@@ -5,6 +5,7 @@ import {
   DEFAULT_PENSION_AGE,
   monthlyPaidIn,
   projectAccount,
+  projectPot,
   realMonthlyRate,
   roughly,
 } from '../src/logic/projection';
@@ -93,5 +94,37 @@ describe('monthlyPaidIn', () => {
     expect(monthlyPaidIn({ kind: 'junior_isa', paidInMinor: 50_00, paidInPer: 'month', taxRelief: true })).toBe(50_00);
     expect(monthlyPaidIn({ kind: 'pension', monthlyInMinor: 350_00 })).toBe(350_00);
     expect(monthlyPaidIn({ kind: 'pension' })).toBe(0);
+  });
+});
+
+describe('projectPot', () => {
+  const today = '2027-01-10';
+  const pension = (birthDate: string, extra = {}) => account({ kind: 'pension', birthDate, growthPct: 2.5, ...extra });
+  const pot = (a: ReturnType<typeof account>, balance: number) => ({ projection: projectAccount(a, balance, today), balance });
+
+  it('counts each pension at its own age, holding the first to get there', () => {
+    // Growth equal to inflation, so only what goes in changes it. 66 in 2028 and in 2030.
+    const first = pot(pension('1962-01-10', { monthlyInMinor: 100_00 }), 20000_00);
+    const second = pot(pension('1964-01-10', { monthlyInMinor: 200_00 }), 30000_00);
+    const p = projectPot([first, second])!;
+    expect(p.end).toBe('2030-01-10');
+    expect(p.points[0]).toMatchObject({ day: today, value: 50000_00 });
+    expect(p.points[24].value).toBe(20000_00 + 12 * 100_00 + 30000_00 + 24 * 200_00);
+    expect(p.final.value).toBe(first.projection!.final.value + second.projection!.final.value);
+    expect(p.parts).toEqual([21000_00, 37000_00]);
+    expect(p.about).toBe(58000_00);
+    expect(projectPot([second, first])!.final).toEqual(p.final);
+  });
+
+  it('counts a pension already past its age as it is today', () => {
+    const p = projectPot([pot(pension('1950-01-01'), 40000_00), pot(pension('1964-01-10'), 30000_00)])!;
+    expect(p.about).toBe(70000_00);
+    expect(projectPot([pot(pension('1950-01-01'), 40000_00)])).toBeNull();
+  });
+
+  it('ends on the later birthday when both fall in the same month', () => {
+    const p = projectPot([pot(pension('1964-02-20'), 100_00), pot(pension('1964-02-12'), 100_00)])!;
+    expect(p.end).toBe('2030-02-20');
+    expect(p.final.day).toBe('2030-02-20');
   });
 });

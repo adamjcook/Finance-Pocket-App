@@ -65,6 +65,14 @@ export function buildMockPayload(): SyncPayload {
         taxRelief: true,
       },
       {
+        ...account('mock-pn-2', "Sam's SIPP", 'Vanguard', 'pension', 'B', 90),
+        birthDate: '1996-10-05',
+        forecastAge: 66,
+        paidInMinor: 100_00,
+        paidInPer: 'month',
+        taxRelief: true,
+      },
+      {
         ...account('mock-jisa-1', "Ellie's Junior ISA", 'Hargreaves Lansdown', 'junior_isa', 'joint'),
         goalMinor: 10000_00,
         birthDate: '2023-09-01',
@@ -98,6 +106,7 @@ export function buildMockPayload(): SyncPayload {
       snapshot('mock-sv-1', 7900_00, 60), snapshot('mock-iv-1', 9800_00, 60),
       snapshot('mock-sv-1', 8750_00, 14), snapshot('mock-iv-1', 10900_00, 40), // left stale on purpose
       snapshot('mock-pn-1', 41200_00, 200), snapshot('mock-pn-1', 43900_00, 90), snapshot('mock-pn-1', 46350_00, 14),
+      snapshot('mock-pn-2', 11200_00, 90), snapshot('mock-pn-2', 12400_00, 14),
       snapshot('mock-jisa-1', 3100_00, 200), snapshot('mock-jisa-1', 3700_00, 120),
       snapshot('mock-jisa-1', 4300_00, 60), snapshot('mock-jisa-1', 4900_00, 14),
     ],
