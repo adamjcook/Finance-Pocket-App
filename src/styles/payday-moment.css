@@ -191,7 +191,7 @@
   }
 
   .payday-moment.playing .payday-moment-actions {
-    animation: moment-fade 400ms ease-out 640ms backwards;
+    animation: moment-buttons 400ms ease-out 640ms backwards;
   }
 }
 
@@ -266,5 +266,14 @@
 @keyframes moment-fade {
   from {
     opacity: 0;
+  }
+}
+
+/* Not tappable until they can be seen: a second tap to skip the splash would
+   otherwise close payday before it had shown. */
+@keyframes moment-buttons {
+  from {
+    opacity: 0;
+    pointer-events: none;
   }
 }
