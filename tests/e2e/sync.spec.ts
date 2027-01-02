@@ -947,6 +947,14 @@ test('two pensions make one pot: together now, and together for retirement', asy
   await expect(page.locator('.pot-members .held-row')).toHaveCount(2);
   await expect(page.locator('.held-row')).toHaveCount(2);
   await expect(row).not.toContainText('About');
+
+  // A Junior ISA has nothing to do with it: that stays in a card of its own.
+  await addAccount(page, "Ellie's Junior ISA", 'Junior ISA', '4800');
+  await page.goto('.#/');
+  const cards = page.locator('.dash-section', { hasText: 'not in net worth' });
+  await expect(cards.locator('h2')).toHaveText(['Our pension pot · not in net worth', 'Junior ISA · not in net worth']);
+  await expect(cards.nth(0).locator('.held-row')).toHaveCount(2);
+  await expect(cards.nth(1).locator('.held-row')).toHaveCount(1);
   await row.click();
   await expect(page.locator('h1')).toHaveText('Our pension pot');
   await expect(page.locator('.big-number')).toHaveText('£50,000');

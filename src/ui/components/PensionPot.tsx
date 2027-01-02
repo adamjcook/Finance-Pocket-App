@@ -13,7 +13,7 @@ import { Icon } from './Icon';
 /**
  * Both partners' pensions as one pot: what's in it now and what the two of
  * them could have for retirement. Shown once there are two or more pensions,
- * as the headline of Home's Held apart card, with each pension under it, and
+ * as a card of its own on Home, with each pension under it, and
  * on a page of its own (#/held/pensions) that leads on to each pension's.
  */
 
@@ -80,7 +80,7 @@ export function PensionPotTotal({
   return (
     <a class="pot-total" href={`#/held/${POT_ID}${partly ? '?view=ahead' : ''}`}>
       <span class="grow">
-        <span class="pot-total-name">Our pension pot</span>
+        <span class="visually-hidden">Our pension pot</span>
         <span class="big-number">{formatMoneyWhole(pots.reduce((s, p) => s + p.current, 0), currency)}</span>
         {moved !== 0 && (
           <span class="held-row-sub">

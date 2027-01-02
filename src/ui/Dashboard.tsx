@@ -17,7 +17,7 @@ import { checkInFor, latestUpdateBatch } from '../logic/checkin';
 import { cardForecast } from '../logic/news';
 import { ourStory } from '../logic/story';
 import { storyTeaser } from './Story';
-import { heldAccounts, HeldRows } from './Held';
+import { heldCardAccounts, heldCardName, HeldRows, potAccounts, PotCard } from './Held';
 import { whenSplashGone } from './components/Splash';
 import { LogoMark } from './components/LogoMark';
 import { Confetti } from './components/Confetti';
@@ -26,7 +26,7 @@ import { navigate } from '../router';
 import { CheckInCard, NewsLine, PaydayCard } from './components/HomeCards';
 import { DebtCard, LoansCard, SavingsCard } from './components/HomeSections';
 import { useCardReorder } from './useCardReorder';
-import type { DashboardSectionKey, DeviceState, SyncedState } from '../model/types';
+import type { Account, DashboardSectionKey, DeviceState, SyncedState } from '../model/types';
 import { latestBalances } from '../model/repo';
 import { Icon } from './components/Icon';
 import { Chart } from './components/Chart';
@@ -36,6 +36,7 @@ const SECTION_META: Record<DashboardSectionKey, { heading: string }> = {
   growth: { heading: 'Savings & investments' },
   debt: { heading: 'Credit card debt' },
   loans: { heading: 'Loans' },
+  pot: { heading: 'Our pension pot · not in net worth' },
   held: { heading: 'Held apart · not in net worth' },
 };
 
@@ -107,8 +108,10 @@ function Home({ state, device }: { state: SyncedState; device: DeviceState }) {
   // Net worth's move, over the same window as the cards below it.
   const netChange = checkIn ? checkIn.netChange : growth.delta30 - debt.delta30 - loans.delta30;
 
-  // Pensions and Junior ISAs: one compact card of rows, never in net worth.
-  const showHeld = heldAccounts(state).length > 0;
+  // Pensions and Junior ISAs, never in net worth: the pension pot once there
+  // are two, and one compact card for the rest.
+  const pots = potAccounts(state, today);
+  const held = heldCardAccounts(state, pots);
 
   // Each held account's move in the check-in's update, so its row agrees with
   // the card above (balances just after the update vs just before it).
@@ -154,23 +157,23 @@ function Home({ state, device }: { state: SyncedState; device: DeviceState }) {
   const visible = device.dashboardOrder.filter(
     (k) =>
       (k !== 'loans' || showLoans) &&
-      (k !== 'held' || showHeld),
+      (k !== 'pot' || pots.length > 0) &&
+      (k !== 'held' || held.length > 0),
   );
   const { editing, setEditing, dragKey, dragOffset, reordering, startDrag, continueDrag, endDrag, moveBy, shiftFor, setRef } =
     useCardReorder(device.dashboardOrder, visible);
 
   const cardProps = { state, today, checkIn, window: changeWindow };
+  const heldProps = {
+    state,
+    today,
+    window: changeWindow,
+    change: (a: Account, p: { delta30: number }) =>
+      checkIn ? (heldNow.get(a.id) ?? 0) - (heldBefore.get(a.id) ?? 0) : p.delta30,
+  };
   const sectionBody = (key: DashboardSectionKey) => {
-    if (key === 'held') {
-      return (
-        <HeldRows
-          state={state}
-          today={today}
-          window={changeWindow}
-          change={(a, p) => (checkIn ? (heldNow.get(a.id) ?? 0) - (heldBefore.get(a.id) ?? 0) : p.delta30)}
-        />
-      );
-    }
+    if (key === 'pot') return <PotCard {...heldProps} pots={pots} />;
+    if (key === 'held') return <HeldRows {...heldProps} accounts={held} />;
     if (key === 'debt') return <DebtCard {...cardProps} progress={debt} forecast={forecast} />;
     if (key === 'loans') return <LoansCard {...cardProps} progress={loans} />;
     return <SavingsCard {...cardProps} device={device} progress={growth} />;
@@ -295,7 +298,7 @@ function Home({ state, device }: { state: SyncedState; device: DeviceState }) {
       )}
 
       {visible.map((key) => {
-        const meta = { heading: SECTION_META[key].heading };
+        const meta = { heading: key === 'held' ? `${heldCardName(held)} · not in net worth` : SECTION_META[key].heading };
         const dragging = dragKey === key;
         const shift = dragging ? 0 : shiftFor(key);
         return (

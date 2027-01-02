@@ -14,8 +14,8 @@ import { PensionPotPage, PensionPotTotal, POT_ID, type PotAccount } from './comp
 
 /**
  * Money held apart from net worth: pensions (can't be used yet) and
- * children's Junior ISAs (their money). Home shows them as one compact card
- * of rows, a row per account, so another child's ISA adds a line rather than
+ * children's Junior ISAs (their money). Home shows two or more pensions as
+ * the pension pot's card, and anything else as one compact card of rows, a row per account, so another child's ISA adds a line rather than
  * a whole card; each row opens that account's own page, with its chart,
  * prediction and goal.
  */
@@ -30,7 +30,7 @@ export function heldAccounts(state: SyncedState): Account[] {
 }
 
 /** The pensions to show as one pot, once there are at least two; otherwise none. */
-function potAccounts(state: SyncedState, today: string): PotAccount[] {
+export function potAccounts(state: SyncedState, today: string): PotAccount[] {
   const pensions = heldAccounts(state).filter((a) => PENSION_KINDS.includes(a.kind));
   if (pensions.length < 2) return [];
   return pensions.map((account) => {
@@ -163,7 +163,7 @@ function LookingAhead({
 
 type Change = (account: Account, progress: ReturnType<typeof accountProgress>) => number;
 
-/** One account on Home's card. As part of the pension pot it's smaller and drops what the pot already says. */
+/** One account on Home. `named` is its type, where the card doesn't say; as part of the pension pot it's smaller. */
 function HeldRow({
   state,
   account: a,
@@ -171,6 +171,7 @@ function HeldRow({
   change,
   window,
   part = false,
+  named = false,
 }: {
   state: SyncedState;
   account: Account;
@@ -178,6 +179,7 @@ function HeldRow({
   change: Change;
   window: string;
   part?: boolean;
+  named?: boolean;
 }) {
   const currency = state.settings.currency;
   const p = accountProgress(state, a, today);
@@ -189,14 +191,14 @@ function HeldRow({
       <span class="held-row-main">
         <span class="held-row-name">{roleName(state, a)}</span>
         <span class="held-row-figure num">{formatMoneyWhole(p.current, currency)}</span>
-        {(!part || moved !== 0) && (
+        {(named || moved !== 0) && (
           <span class="held-row-sub">
-            {!part && ACCOUNT_KIND_LABELS[a.kind]}
+            {named && ACCOUNT_KIND_LABELS[a.kind]}
             {moved !== 0 && (
               <>
-                {!part && ' · '}
+                {named && ' · '}
                 <span class={moved > 0 ? 'positive' : ''}>
-                  {part ? (moved > 0 ? 'Up' : 'Down') : moved > 0 ? 'up' : 'down'} {formatMoneyWhole(Math.abs(moved), currency)}
+                  {named ? (moved > 0 ? 'up' : 'down') : moved > 0 ? 'Up' : 'Down'} {formatMoneyWhole(Math.abs(moved), currency)}
                 </span>{' '}
                 {window}
               </>
@@ -214,51 +216,61 @@ function HeldRow({
   );
 }
 
-/**
- * Home's card body: a row per account, each opening its place on the Held
- * apart page. Two or more pensions are gathered under their total, as its
- * parts; anything else follows on its own.
- */
-export function HeldRows({
-  state,
-  today,
-  change,
-  window,
-}: {
+interface CardProps {
   state: SyncedState;
   today: string;
   /** The change to show for an account, in the same window as Home's other cards. */
   change: Change;
   window: string;
-}) {
-  const pots = potAccounts(state, today);
-  const inPot = new Set(pots.map((p) => p.account.id));
-  const row = { state, today, change, window };
-  const predicted = heldAccounts(state).some((a) => projectAccount(a, 0, today));
+}
+
+function PredictionsNote({ accounts, today }: { accounts: Account[]; today: string }) {
+  if (!accounts.some((a) => projectAccount(a, 0, today))) return null;
+  return <p class="held-rows-note">Predictions are in today’s money.</p>;
+}
+
+/** Home's pension pot card: the total, and the pensions that make it up. */
+export function PotCard({ pots, ...row }: CardProps & { pots: PotAccount[] }) {
+  const { state, today, change, window } = row;
   return (
     <div class="dash-body held-rows">
-      {pots.length > 0 && (
-        <div class="pot-group">
-          <PensionPotTotal
-            state={state}
-            pots={pots}
-            moved={pots.reduce((sum, p) => sum + change(p.account, accountProgress(state, p.account, today)), 0)}
-            window={window}
-            today={today}
-          />
-          <div class="pot-members" role="group" aria-label="In our pension pot">
-            {pots.map((p) => (
-              <HeldRow key={p.account.id} {...row} account={p.account} part />
-            ))}
-          </div>
-        </div>
-      )}
-      {heldAccounts(state)
-        .filter((a) => !inPot.has(a.id))
-        .map((a) => (
-          <HeldRow key={a.id} {...row} account={a} />
+      <PensionPotTotal
+        state={state}
+        pots={pots}
+        moved={pots.reduce((sum, p) => sum + change(p.account, accountProgress(state, p.account, today)), 0)}
+        window={window}
+        today={today}
+      />
+      <div class="pot-members" role="group" aria-label="In our pension pot">
+        {pots.map((p) => (
+          <HeldRow key={p.account.id} {...row} account={p.account} part />
         ))}
-      {predicted && <p class="held-rows-note">Predictions are in today’s money.</p>}
+      </div>
+      <PredictionsNote accounts={pots.map((p) => p.account)} today={today} />
+    </div>
+  );
+}
+
+/** What the Held apart card shows: everything held apart, less any pensions in the pot, which has its own card. */
+export function heldCardAccounts(state: SyncedState, pots: PotAccount[]): Account[] {
+  return heldAccounts(state).filter((a) => !pots.some((p) => p.account.id === a.id));
+}
+
+/** The Held apart card's name: by type once it holds only Junior ISAs. */
+export function heldCardName(accounts: Account[]): string {
+  if (accounts.some((a) => !JUNIOR_KINDS.includes(a.kind))) return 'Held apart';
+  return accounts.length === 1 ? 'Junior ISA' : 'Junior ISAs';
+}
+
+/** Home's Held apart card: a row per account, each opening that account's page. */
+export function HeldRows({ accounts, ...row }: CardProps & { accounts: Account[] }) {
+  const mixed = accounts.some((a) => !JUNIOR_KINDS.includes(a.kind));
+  return (
+    <div class="dash-body held-rows">
+      {accounts.map((a) => (
+        <HeldRow key={a.id} {...row} account={a} named={mixed} />
+      ))}
+      <PredictionsNote accounts={accounts} today={row.today} />
     </div>
   );
 }

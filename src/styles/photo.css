@@ -229,10 +229,6 @@
   display: block;
 }
 
-.pot-total-name {
-  font-weight: var(--fw-label);
-}
-
 .pot-members {
   --branch: color-mix(in srgb, var(--text-3) 78%, var(--surface)); /* solid, so overlaps don't show */
   margin-left: 8px;
@@ -275,13 +271,6 @@
 .pot-members .held-row-figure {
   font-size: var(--fs-control);
   font-weight: var(--fw-label);
-}
-
-.pot-group + .held-row {
-  margin-top: 10px;
-  padding-top: 12px;
-  border-top: 1px solid var(--separator);
-  border-radius: 0;
 }
 
 .pot-parts {

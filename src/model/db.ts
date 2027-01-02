@@ -87,7 +87,13 @@ function sanitizeDashboardOrder(order: unknown): DashboardSectionKey[] {
     ? order.filter((k): k is DashboardSectionKey => DEFAULT_DASHBOARD_ORDER.includes(k as DashboardSectionKey))
     : [];
   const missing = DEFAULT_DASHBOARD_ORDER.filter((k) => !seen.includes(k));
-  return [...seen, ...missing];
+  const full = [...seen, ...missing];
+  // The pension pot split off from the Held apart card: start it where that was.
+  if (!seen.includes('pot') && seen.includes('held')) {
+    full.splice(full.indexOf('pot'), 1);
+    full.splice(full.indexOf('held'), 0, 'pot');
+  }
+  return full;
 }
 
 export async function loadDevice(): Promise<DeviceState> {

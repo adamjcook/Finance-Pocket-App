@@ -209,12 +209,13 @@ export type Theme = 'dark' | 'light' | 'system';
 
 /**
  * Home's cards. Savings goals live inside the savings card; pensions and
- * Junior ISAs share one compact 'held' card. (Phones that stored the older
+ * Junior ISAs share one compact 'held' card, until there are two pensions:
+ * then those are the 'pot' card. (Phones that stored the older
  * 'goals', 'pension' or 'junior' keys have them dropped on load.)
  */
-export type DashboardSectionKey = 'growth' | 'debt' | 'loans' | 'held';
+export type DashboardSectionKey = 'growth' | 'debt' | 'loans' | 'pot' | 'held';
 // Clearing the card debt is the first job, so it leads on a new phone.
-export const DEFAULT_DASHBOARD_ORDER: DashboardSectionKey[] = ['debt', 'growth', 'loans', 'held'];
+export const DEFAULT_DASHBOARD_ORDER: DashboardSectionKey[] = ['debt', 'growth', 'loans', 'pot', 'held'];
 
 /** Which reminders this phone wants (Settings → Reminders). */
 export interface ReminderPrefs {
