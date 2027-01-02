@@ -907,7 +907,7 @@ test('a pension and a Junior ISA: their own cards and lines, never in net worth'
   await page.goto('.#/');
   await expect(page.locator('.net-worth')).toHaveText('£1,000');
   const held = page.locator('.dash-section', { hasText: 'Held apart' });
-  await expect(held.locator('h2')).toContainText('not in net worth');
+  await expect(held.locator('.held-rows-note')).toHaveText('Not in net worth.');
   await expect(held.locator('.held-row')).toHaveCount(2);
   await expect(held.locator('.held-row', { hasText: 'Private Pension' })).toContainText('£40,000');
   await expect(held.locator('.held-row', { hasText: "Ellie's Junior ISA" })).toContainText('£4,800');
@@ -952,7 +952,7 @@ test('two pensions make one pot: together now, and together for retirement', asy
   await addAccount(page, "Ellie's Junior ISA", 'Junior ISA', '4800');
   await page.goto('.#/');
   const cards = page.locator('.dash-section', { hasText: 'not in net worth' });
-  await expect(cards.locator('h2')).toHaveText(['Our pension pot · not in net worth', 'Junior ISA · not in net worth']);
+  await expect(cards.locator('h2')).toHaveText(['Our pension pot', 'Junior ISA']);
   await expect(cards.nth(0).locator('.held-row')).toHaveCount(2);
   await expect(cards.nth(1).locator('.held-row')).toHaveCount(1);
   await row.click();
@@ -988,7 +988,7 @@ test('two pensions make one pot: together now, and together for retirement', asy
   }
   await page.goto('.#/');
   await expect(row).toContainText('at retirement');
-  await expect(page.locator('.held-rows-note')).toHaveText('Predictions are in today’s money.');
+  await expect(page.locator('.held-rows-note')).toHaveText(['Not in net worth. Predictions are in today’s money.', 'Not in net worth.']);
 });
 
 test('a page opens at its top, and going back returns to your place', async ({ page }) => {

@@ -36,8 +36,8 @@ const SECTION_META: Record<DashboardSectionKey, { heading: string }> = {
   growth: { heading: 'Savings & investments' },
   debt: { heading: 'Credit card debt' },
   loans: { heading: 'Loans' },
-  pot: { heading: 'Our pension pot · not in net worth' },
-  held: { heading: 'Held apart · not in net worth' },
+  pot: { heading: 'Our pension pot' },
+  held: { heading: 'Held apart' },
 };
 
 /** Home. Waits for the stored data, then shows it. */
@@ -298,7 +298,7 @@ function Home({ state, device }: { state: SyncedState; device: DeviceState }) {
       )}
 
       {visible.map((key) => {
-        const meta = { heading: key === 'held' ? `${heldCardName(held)} · not in net worth` : SECTION_META[key].heading };
+        const meta = { heading: key === 'held' ? heldCardName(held) : SECTION_META[key].heading };
         const dragging = dragKey === key;
         const shift = dragging ? 0 : shiftFor(key);
         return (

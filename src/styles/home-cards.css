@@ -61,7 +61,7 @@
   font-weight: var(--fw-strong);
 }
 
-/* The card's one caveat, for every prediction on it. */
+/* The card's caveats, once for everything on it. */
 .held-rows-note {
   padding: 6px 0 8px;
   font-size: var(--fs-caption);

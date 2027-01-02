@@ -224,9 +224,10 @@ interface CardProps {
   window: string;
 }
 
-function PredictionsNote({ accounts, today }: { accounts: Account[]; today: string }) {
-  if (!accounts.some((a) => projectAccount(a, 0, today))) return null;
-  return <p class="held-rows-note">Predictions are in today’s money.</p>;
+/** What to know about the card's figures, at its foot rather than in its title, which is also its name when reordering. */
+function CardNote({ accounts, today }: { accounts: Account[]; today: string }) {
+  const predicted = accounts.some((a) => projectAccount(a, 0, today));
+  return <p class="held-rows-note">Not in net worth.{predicted && ' Predictions are in today’s money.'}</p>;
 }
 
 /** Home's pension pot card: the total, and the pensions that make it up. */
@@ -246,7 +247,7 @@ export function PotCard({ pots, ...row }: CardProps & { pots: PotAccount[] }) {
           <HeldRow key={p.account.id} {...row} account={p.account} part />
         ))}
       </div>
-      <PredictionsNote accounts={pots.map((p) => p.account)} today={today} />
+      <CardNote accounts={pots.map((p) => p.account)} today={today} />
     </div>
   );
 }
@@ -270,7 +271,7 @@ export function HeldRows({ accounts, ...row }: CardProps & { accounts: Account[]
       {accounts.map((a) => (
         <HeldRow key={a.id} {...row} account={a} named={mixed} />
       ))}
-      <PredictionsNote accounts={accounts} today={row.today} />
+      <CardNote accounts={accounts} today={row.today} />
     </div>
   );
 }
