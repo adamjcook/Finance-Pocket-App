@@ -1115,6 +1115,8 @@ test('the payday summary: every update in the window adds up, then it goes once 
   const card = page.locator('.checkin');
   await expect(card).toContainText('Our payday so far · 27 Nov – 2 Dec');
   await expect(card).toContainText('down £200');
+  // …and a total: £200 off the card and £150 saved.
+  await expect(card.locator('.checkin-total')).toHaveText('Net worthup £350');
   await expect(card).toContainText('up £150');
   await expect(card.getByRole('button', { name: 'Add more balances' })).toBeVisible();
   await expect(page.locator('.month-verdict')).toHaveCount(0);

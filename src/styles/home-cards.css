@@ -228,6 +228,22 @@
   font-weight: var(--fw-strong);
 }
 
+/* The lines above, added up; anything after it isn't part of the sum. */
+.checkin-lines .checkin-total {
+  margin-top: 2px;
+  padding-top: 8px;
+  border-top: 1px solid var(--separator);
+  font-weight: var(--fw-strong);
+}
+
+.checkin-lines .checkin-total strong {
+  font-weight: var(--fw-bold);
+}
+
+.checkin-total + li {
+  margin-top: 8px;
+}
+
 .milestones {
   list-style: none;
   padding: 0;
