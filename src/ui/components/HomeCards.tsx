@@ -76,7 +76,7 @@ export function CheckInCard({
     );
   }
 
-  const lines: { label: string; text: string; good: boolean }[] = [];
+  const lines: { label: string; text: string; good: boolean; total?: boolean }[] = [];
   if (checkIn.has.cards && checkIn.cardChange !== 0) {
     const down = checkIn.cardChange < 0;
     lines.push({ label: 'Card debt', text: `${down ? 'down' : 'up'} ${money(checkIn.cardChange)}`, good: down });
@@ -88,6 +88,13 @@ export function CheckInCard({
   if (checkIn.has.savings && checkIn.savingsChange !== 0) {
     const up = checkIn.savingsChange > 0;
     lines.push({ label: 'Savings', text: `${up ? 'up' : 'down'} ${money(checkIn.savingsChange)}`, good: up });
+  }
+  // What those come to, once there's more than one to add up. Called net
+  // worth, as that's what it is, and it's why the lines below aren't in it.
+  if (lines.length > 1) {
+    const net = checkIn.netChange;
+    const text = net === 0 ? 'no change' : `${net > 0 ? 'up' : 'down'} ${money(net)}`;
+    lines.push({ label: 'Net worth', text, good: net > 0, total: true });
   }
   // The pension and a child's ISA get their own lines; they're not part of
   // the "how did we do" judgement below, which is about the couple's money.
@@ -121,7 +128,7 @@ export function CheckInCard({
       {lines.length > 0 ? (
         <ul class="checkin-lines">
           {lines.map((l) => (
-            <li key={l.label}>
+            <li key={l.label} class={l.total ? 'checkin-total' : ''}>
               <span>{l.label}</span>
               <strong class={`num ${l.good ? 'positive' : ''}`}>{l.text}</strong>
             </li>
