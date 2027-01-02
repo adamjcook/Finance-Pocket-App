@@ -15,3 +15,9 @@
 
 - Product context: `PRODUCT.md`. Design work uses the Impeccable skill (`.claude/skills/impeccable`).
 - Commands, stack and deployment details: `README.md`.
+
+## Skills and agents
+
+- **When a skill asks for multiple agents, always use them.** This is standing permission from the
+  user: start the sub-agents the skill calls for (e.g. Impeccable's `critique` runs two separate
+  reviewers) without asking first, rather than falling back to a single-context version.
