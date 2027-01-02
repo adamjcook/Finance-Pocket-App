@@ -82,9 +82,8 @@
 }
 
 /* ---- the payday card's gold edge --------------------------------------------
-   A slow, steady shimmer while the card is on screen: soft light drifts round
-   the edge and sparkles swell and fade, overlapping so that some are always
-   glowing (components/Gilt.tsx). Only transform and opacity move. */
+   A slow, steady shimmer: soft light drifts round the edge while the card is on
+   screen (components/Gilt.tsx). Only transform and opacity move. */
 @media (prefers-reduced-motion: no-preference) {
   .gilt.lit .gilt-light {
     animation: gilt-wake 1600ms ease-in-out var(--gilt-delay) both;
@@ -92,10 +91,6 @@
 
   .gilt.lit .gilt-glow {
     animation: gilt-drift 18s linear infinite;
-  }
-
-  .gilt.lit .gilt-sparkle {
-    animation: gilt-sparkle var(--every) ease-in-out calc(var(--every) * var(--into) * -1) infinite;
   }
 }
 
@@ -114,19 +109,6 @@
   }
   to {
     transform: translate(-50%, -50%) rotate(360deg);
-  }
-}
-
-@keyframes gilt-sparkle {
-  0%,
-  80%,
-  100% {
-    opacity: 0;
-    transform: scale(0.4);
-  }
-  40% {
-    opacity: 1;
-    transform: scale(1);
   }
 }
 

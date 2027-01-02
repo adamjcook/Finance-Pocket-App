@@ -168,15 +168,11 @@
   position: relative;
 }
 
-.gilt,
-.gilt-edge {
+.gilt {
   position: absolute;
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-}
-
-.gilt-edge {
   padding: 2px; /* whole pixels, or some sides come out thicker than others */
   overflow: hidden;
   background: var(--gilt);
@@ -210,15 +206,6 @@
     var(--gilt-glint)
   );
   transform: translate(-50%, -50%);
-}
-
-.gilt-sparkle {
-  position: absolute;
-  width: var(--size);
-  height: var(--size);
-  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
-  background: var(--gilt-glint);
-  clip-path: polygon(50% 0, 59% 41%, 100% 50%, 59% 59%, 50% 100%, 41% 59%, 0 50%, 41% 41%);
 }
 
 /* Payday's own mark, shared by the payday card and the summary it becomes,
