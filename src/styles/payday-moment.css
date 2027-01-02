@@ -1,0 +1,264 @@
+/* ---- payday takes over the screen ----------------------------------------------
+   components/PaydayMoment.tsx, a sibling of Pot Filler's "Bills paid": the
+   calendar fills with gold (by ~920ms), rings go out across the whole screen
+   and leave it warm, and the words and buttons arrive meanwhile. At rest it's
+   simply the finished screen, which is all reduced motion shows. */
+.payday-moment {
+  position: fixed;
+  inset: 0;
+  z-index: 90; /* under the welcome splash, which lifts to show it */
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 24px;
+  padding: calc(24px + env(safe-area-inset-top)) 24px calc(20px + env(safe-area-inset-bottom));
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--bg);
+  outline: none;
+}
+
+.payday-moment-hero {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+}
+
+.payday-moment-stage {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  margin-bottom: 26px;
+}
+
+.payday-moment-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 29px; /* the card's mark, scaled up */
+  color: var(--gilt-on);
+  background: color-mix(in srgb, var(--gilt) 20%, var(--surface));
+}
+
+.payday-moment-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--gilt);
+  transition: opacity 320ms ease-out;
+}
+
+.payday-moment-mark svg {
+  position: relative;
+  width: 54px;
+  height: 54px;
+}
+
+.payday-moment-day {
+  stroke-width: 3;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* The rings, and what they leave behind: the screen stays a little golden.
+   Soft waves drawn fairly small and scaled up, so they cost a phone little. */
+.payday-moment-light {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.payday-moment-wash,
+.payday-moment-ring {
+  position: absolute;
+  top: var(--mark-y, 38%);
+  left: 50%;
+  border-radius: 50%;
+}
+
+.payday-moment-wash {
+  width: 110vmax;
+  height: 110vmax;
+  margin: -55vmax 0 0 -55vmax;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--gilt) 32%, transparent), transparent);
+}
+
+.payday-moment-ring {
+  width: 50vmax;
+  height: 50vmax;
+  margin: -25vmax 0 0 -25vmax;
+  background: radial-gradient(closest-side, transparent 78%, var(--gilt-glint) 93%, transparent);
+  opacity: 0;
+}
+
+.payday-moment h1 {
+  position: relative;
+  font-size: clamp(36px, 12vw, var(--fs-display)); /* "Our December" on one line at 320px */
+  line-height: 1.05;
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.payday-moment p {
+  position: relative;
+  max-width: 30ch;
+  margin-top: 14px;
+  font-size: var(--fs-lead);
+  color: var(--text-2);
+  text-wrap: pretty;
+}
+
+.payday-moment-last {
+  display: block;
+  margin-top: 10px;
+  font-size: var(--fs-footnote);
+}
+
+.payday-moment-actions {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+/* Held back until the splash has lifted. */
+.payday-moment:not(.playing) > * {
+  visibility: hidden;
+}
+
+/* "Not now": all but the calendar goes, and that flies to the card. */
+.payday-moment.leaving :is(h1, p, .payday-moment-actions, .payday-moment-wash, .payday-moment-ring) {
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+
+.payday-moment.leaving .payday-moment-fill {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .payday-moment.playing .payday-moment-mark {
+    animation: moment-pop 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .payday-moment.playing .payday-moment-fill {
+    animation: moment-fill 760ms cubic-bezier(0.33, 1, 0.68, 1) 160ms backwards;
+  }
+
+  .payday-moment.playing .payday-moment-page {
+    stroke-dasharray: 1;
+    animation: moment-draw 520ms cubic-bezier(0.65, 0, 0.35, 1) 200ms backwards;
+  }
+
+  .payday-moment.playing .payday-moment-rule {
+    animation: moment-fade 260ms ease-out 560ms backwards;
+  }
+
+  .payday-moment.playing .payday-moment-day {
+    animation: moment-day 420ms cubic-bezier(0.16, 1, 0.3, 1) 800ms backwards;
+  }
+
+  .payday-moment.playing .payday-moment-ring {
+    animation: moment-ring 1700ms cubic-bezier(0.22, 0.7, 0.3, 1) 840ms backwards;
+  }
+
+  .payday-moment.playing .payday-moment-ring.second {
+    animation-delay: 1060ms;
+  }
+
+  .payday-moment.playing .payday-moment-wash {
+    animation: moment-wash 1500ms cubic-bezier(0.16, 1, 0.3, 1) 840ms backwards;
+  }
+
+  .payday-moment.playing h1 {
+    animation: moment-rise 520ms cubic-bezier(0.16, 1, 0.3, 1) 340ms backwards;
+  }
+
+  .payday-moment.playing p {
+    animation: moment-rise 520ms cubic-bezier(0.16, 1, 0.3, 1) 440ms backwards;
+  }
+
+  .payday-moment.playing .payday-moment-actions {
+    animation: moment-fade 400ms ease-out 640ms backwards;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .payday-moment.playing > * {
+    animation: moment-fade 300ms ease-out backwards;
+  }
+}
+
+@keyframes moment-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes moment-fill {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes moment-draw {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0; /* or the pen's round tip shows before it moves */
+  }
+  10% {
+    opacity: 1;
+  }
+}
+
+@keyframes moment-day {
+  from {
+    opacity: 0;
+    transform: scale(3);
+  }
+}
+
+/* Unseen while it waits behind the calendar. */
+@keyframes moment-ring {
+  0% {
+    opacity: 0;
+    transform: scale(0.15);
+  }
+  5% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(3.4);
+  }
+}
+
+@keyframes moment-wash {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+@keyframes moment-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes moment-fade {
+  from {
+    opacity: 0;
+  }
+}

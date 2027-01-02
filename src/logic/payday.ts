@@ -94,6 +94,19 @@ export function paydaySummary(state: SyncedState, now: Date): PaydaySummary {
   };
 }
 
+/**
+ * Whether payday should take over the screen: on a payday day, before either
+ * of them has updated, once per phone (`seen` is the last month it was shown
+ * for). Returns the month to remember, or null. Not for accounts only just
+ * added, whose balances are already today's.
+ */
+export function paydayMomentDue(state: SyncedState, seen: string | undefined, now: Date): string | null {
+  const { window, status } = paydaySummary(state, now);
+  const today = localDay(now);
+  if (status !== 'waiting' || today < window.opens || today > window.closes || seen === window.month) return null;
+  return state.accounts.some((a) => !a.archived && localDay(a.createdAt) < window.opens) ? window.month : null;
+}
+
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 /** "November", for "Our November payday". */

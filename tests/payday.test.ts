@@ -8,7 +8,7 @@ import {
   paydayWindow,
   type PaydayRule,
 } from '../worker/src/payday';
-import { dayRange, myPaydayRule, paydaySummary } from '../src/logic/payday';
+import { dayRange, myPaydayRule, paydayMomentDue, paydaySummary } from '../src/logic/payday';
 import { voidSnapshot } from '../src/model/repo';
 import { account, settings, snapshot, state } from './helpers';
 
@@ -171,5 +171,29 @@ describe('payday summary', () => {
   it('formats the window’s days', () => {
     expect(dayRange('2026-11-24', '2026-11-30')).toBe('24–30 Nov');
     expect(dayRange('2026-11-27', '2026-12-02')).toBe('27 Nov – 2 Dec');
+  });
+});
+
+describe('paydayMomentDue', () => {
+  const early = '2026-10-01T09:00:00.000Z';
+  const base = state({
+    accounts: [account({ id: 'card', kind: 'credit_card', createdAt: early })],
+    snapshots: [snapshot({ accountId: 'card', balance: 1000_00, at: early })],
+  });
+  const on = (day: string) => new Date(`${day}T12:00:00`);
+
+  it('shows during payday, once', () => {
+    expect(paydayMomentDue(base, undefined, on('2026-11-27'))).toBe('2026-11');
+    expect(paydayMomentDue(base, '2026-10', on('2026-12-02'))).toBe('2026-11');
+    expect(paydayMomentDue(base, '2026-11', on('2026-11-28'))).toBeNull();
+  });
+
+  it('not outside payday, once either has updated, or for accounts just added', () => {
+    expect(paydayMomentDue(base, undefined, on('2026-12-03'))).toBeNull();
+    const at = '2026-11-27T10:00:00.000Z';
+    const updated = { ...base, snapshots: [...base.snapshots, snapshot({ id: 'new', accountId: 'card', balance: 900_00, at, createdAt: at })] };
+    expect(paydayMomentDue(updated, undefined, on('2026-11-28'))).toBeNull();
+    const fresh = state({ accounts: [account({ id: 'card', createdAt: at })], snapshots: [] });
+    expect(paydayMomentDue(fresh, undefined, on('2026-11-28'))).toBeNull();
   });
 });

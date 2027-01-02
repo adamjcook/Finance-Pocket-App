@@ -78,7 +78,10 @@ export function Splash({ ready, names }: Props) {
       return setGone(true);
     }
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const target = document.querySelector<HTMLElement>('.app-logo, .welcome-logo');
+    // On payday the mark gives way, where it stands, to payday's own (PaydayMoment.tsx).
+    const target = document.querySelector('.payday-moment')
+      ? null
+      : document.querySelector<HTMLElement>('.app-logo, .welcome-logo');
     const anims: Animation[] = [];
     el.classList.add('splash-handoff');
 
