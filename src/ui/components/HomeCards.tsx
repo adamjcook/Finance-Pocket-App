@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { wholeChanges, type CheckIn } from '../../logic/checkin';
-import { paydaySummary } from '../../logic/payday';
+import { paydaySummary, windowMonthName } from '../../logic/payday';
 import type { PaydayWindow } from '../../../worker/src/payday';
 import type { DeviceState, SyncedState } from '../../model/types';
 import {
@@ -35,7 +35,6 @@ const MOST_MILESTONES = 3;
  */
 export function CheckInCard({
   checkIn,
-  names,
   payday,
   open = false,
   perspective,
@@ -48,9 +47,8 @@ export function CheckInCard({
 }: {
   /** Null once the payday's only update has been undone. */
   checkIn: CheckIn | null;
-  names: string;
-  /** "Our payday so far" or "Our November payday", and its days ("24 Nov – 2 Dec"). */
-  payday: { label: string; days: string } | null;
+  /** "Our November payday" and its days ("24 Nov – 2 Dec"), or for a late update the day it was made. */
+  payday: { name: string; days: string; late: boolean } | null;
   /** Payday is still on: more updates count. */
   open?: boolean;
   /** For a month that went the wrong way: what's still true. */
@@ -128,21 +126,21 @@ export function CheckInCard({
   // Judged on the whole picture: a new low for the cards doesn't make a month
   // where savings fell by much more a "nicely done" one.
   const anyGood = net > 0 || (net === 0 && checkIn.netChange >= 0 && checkIn.milestones.length > 0);
-  const title = `${anyGood ? 'Nicely done' : 'Balances updated'}, ${names}`;
+  const verdict = anyGood ? 'Nicely done' : 'Updated';
   // Pension / Junior ISA milestones are shown too, after the couple's own; a
   // few at most, as they're all in "Our story so far".
   const milestones = [...checkIn.milestones, ...checkIn.heldMilestones].slice(0, MOST_MILESTONES);
 
   return (
-    <section class={`home-card checkin ${celebrate ? 'celebrate' : ''}`} ref={card} tabIndex={-1} aria-label={title}>
+    <section class={`home-card checkin ${celebrate ? 'celebrate' : ''}`} ref={card} tabIndex={-1} aria-label={payday?.name}>
       {/* Gold is for a payday to be pleased with; its light waits for the confetti to clear. */}
       {anyGood && <Gilt key={checkIn.at} delay={celebrate ? 2300 : 400} />}
-      <JustSaved at={checkIn.at} text={`${title}.${net !== 0 ? ` Net worth ${change(net)}.` : ''}`} />
+      <JustSaved at={checkIn.at} text={`${anyGood ? 'Nicely done' : 'Balances updated'}.${net !== 0 ? ` Net worth ${change(net)}.` : ''}`} />
       <div class="home-card-head">
         <PaydayMark />
         <div class="grow">
-          <h2>{title}</h2>
-          {payday && <PaydayLine {...payday} />}
+          <h2>{payday?.name}</h2>
+          {payday && <PaydayLine status={payday.late ? verdict : `${verdict} so far`} days={payday.days} />}
         </div>
       </div>
       {ownLines.length + heldLines.length > 0 ? (
@@ -218,6 +216,11 @@ export function CheckInCard({
   );
 }
 
+/** "Our November payday": the card's heading, and what its result is called afterwards. */
+export function paydayName(window: PaydayWindow): string {
+  return `Our ${windowMonthName(window)} payday`;
+}
+
 /** Save an undone update's balances again. An undo can't itself be undone, as phones only ever add to the history. */
 async function putBack(ids: string[]): Promise<void> {
   const { device, state } = getStore();
@@ -261,10 +264,10 @@ function PaydayMark() {
   );
 }
 
-function PaydayLine({ label, days }: { label: string; days: string }) {
+function PaydayLine({ status, days }: { status: string; days: string }) {
   return (
     <p class="payday-line">
-      <strong>{label}</strong> · {days}
+      <strong>{status}</strong> · <span class="payday-days">{days}</span>
     </p>
   );
 }
@@ -277,17 +280,16 @@ export function PaydayCard({
   window,
   today,
   lastUpdate,
-  names,
   days,
 }: {
   window: PaydayWindow;
   today: string;
   lastUpdate: string | null;
-  names: string;
   /** The payday's days, as its summary will show them. */
   days: string;
 }) {
   const isToday = today === window.opens;
+  const name = paydayName(window);
   const since = lastUpdate ? daysBetween(lastUpdate, today) : null;
   return (
     <section class="home-card payday">
@@ -295,8 +297,8 @@ export function PaydayCard({
       <div class="home-card-head">
         <PaydayMark />
         <div class="grow">
-          <h2>{isToday ? `It’s payday, ${names}` : 'Time for our payday update'}</h2>
-          <PaydayLine label="Our payday" days={days} />
+          <h2>{isToday ? 'It’s payday' : name}</h2>
+          <PaydayLine status={isToday ? name : 'Time to update'} days={days} />
         </div>
       </div>
       <p class="home-card-text">

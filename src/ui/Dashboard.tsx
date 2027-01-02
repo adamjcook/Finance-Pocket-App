@@ -12,7 +12,7 @@ import {
   todayISO,
 } from '../logic/progress';
 import { formatMoneyWhole } from '../logic/money';
-import { dayRange, localDay, paydaySummary, windowMonthName } from '../logic/payday';
+import { dayRange, localDay, paydaySummary } from '../logic/payday';
 import { checkInFor, latestUpdateBatch } from '../logic/checkin';
 import { cardForecast } from '../logic/news';
 import { ourStory } from '../logic/story';
@@ -22,7 +22,7 @@ import { whenSplashGone } from './components/Splash';
 import { LogoMark } from './components/LogoMark';
 import { Confetti } from './components/Confetti';
 import { navigate } from '../router';
-import { CheckInCard, NewsLine, PaydayCard } from './components/HomeCards';
+import { CheckInCard, NewsLine, PaydayCard, paydayName } from './components/HomeCards';
 import { DebtCard, LoansCard, SavingsCard } from './components/HomeSections';
 import { useCardReorder } from './useCardReorder';
 import type { Account, DashboardSectionKey, DeviceState, SyncedState } from '../model/types';
@@ -127,7 +127,6 @@ function Home({ state, device }: { state: SyncedState; device: DeviceState }) {
       heldBefore.set(id, snap.balance);
     }
   }
-  const names = `${settings.partnerAName} & ${settings.partnerBName}`;
   const changeWindow = checkIn ? 'this payday' : 'last 30 days';
   // For a check-in that went the wrong way: one line of what's still true.
   const perspective =
@@ -157,7 +156,7 @@ function Home({ state, device }: { state: SyncedState; device: DeviceState }) {
     .map((m) => ({ ...m, good: m.goodWhen === 'down' ? m.change < 0 : m.change > 0 }));
   // Once it's over, how it went stays beside net worth until the next one.
   const paydayResult = summary.status === 'closed' ? summary.checkIn!.netChange : 0;
-  const paydayName = `Our ${windowMonthName(summary.window)} payday`;
+  const resultName = paydayName(summary.window);
   const monthVerdict = summary.status === 'closed' && verdictParts.length > 0 ? verdictParts : null;
   const visible = device.dashboardOrder.filter(
     (k) =>
@@ -199,13 +198,15 @@ function Home({ state, device }: { state: SyncedState; device: DeviceState }) {
       {paydayOpen ? (
         <CheckInCard
           checkIn={summary.checkIn!}
-          names={names}
-          payday={
+          payday={{
+            name: resultName,
             // A late update is that one day's, and there's no more of it to come.
-            summary.closes === summary.window.closes
-              ? { label: 'Our payday so far', days: dayRange(summary.window.opens, summary.closes) }
-              : { label: paydayName, days: `updated ${dayRange(summary.closes, summary.closes)}` }
-          }
+            late: summary.closes !== summary.window.closes,
+            days:
+              summary.closes === summary.window.closes
+                ? dayRange(summary.window.opens, summary.closes)
+                : dayRange(summary.closes, summary.closes),
+          }}
           open
           perspective={perspective}
           currency={currency}
@@ -214,10 +215,9 @@ function Home({ state, device }: { state: SyncedState; device: DeviceState }) {
           countFrom={checkIn!.netChange - (lastUpdateIn?.netChange ?? 0)}
         />
       ) : undone ? (
-        <CheckInCard checkIn={null} names={names} payday={null} currency={currency} perspective={null} undoneIds={batch!.ids} onDismiss={dismissCheckIn} />
+        <CheckInCard checkIn={null} payday={null} currency={currency} perspective={null} undoneIds={batch!.ids} onDismiss={dismissCheckIn} />
       ) : (
         paydayDue && <PaydayCard window={summary.window} today={localDay(new Date())} lastUpdate={lastUpdate}
-            names={names}
             days={dayRange(summary.window.opens, summary.closes)}
           />
       )}
@@ -275,7 +275,7 @@ function Home({ state, device }: { state: SyncedState; device: DeviceState }) {
         )}
         {Math.round(paydayResult / 100) !== 0 && (
           <p class="month-verdict payday-result">
-            {paydayName}: {paydayResult > 0 ? 'up' : 'down'}{' '}
+            {resultName}: {paydayResult > 0 ? 'up' : 'down'}{' '}
             <strong class={`num ${paydayResult > 0 ? 'positive' : ''}`}>{formatMoneyWhole(Math.abs(paydayResult), currency)}</strong>
           </p>
         )}
