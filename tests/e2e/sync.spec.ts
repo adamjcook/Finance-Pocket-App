@@ -109,7 +109,8 @@ test('setup, accounts, balance updates, and dashboard progress', async ({ page }
   await page.getByRole('button', { name: /Save 1 update/ }).click();
   // Saving goes Home to say how the two of you did, with a way to undo it.
   const checkIn = page.locator('.checkin');
-  await expect(checkIn.getByRole('heading', { name: 'Nicely done, Adam & Sam' })).toBeVisible();
+  await expect(checkIn.getByRole('heading', { name: /^Our \w+ payday$/ })).toBeVisible();
+  await expect(checkIn).toContainText('Nicely done');
   await expect(checkIn).toContainText('Card debt');
   await expect(checkIn).toContainText('down £1,500');
   await expect(checkIn.getByRole('button', { name: 'Undo the last update' })).toBeVisible();
@@ -751,7 +752,7 @@ test('the partner who did not do the update sees it too, after syncing', async (
   await phoneA.goto('.#/update');
   await phoneA.getByLabel('New balance for Barclaycard').fill('2600');
   await phoneA.getByRole('button', { name: /Save 1 update/ }).click();
-  await expect(phoneA.locator('.checkin')).toContainText('Our payday so far');
+  await expect(phoneA.locator('.checkin')).toContainText(/Nicely done( so far)? · /);
 
   // Sam's phone joins and syncs: the same payday summary (never saying who
   // did it), celebrating once (net worth went up), but with no Undo — that's
@@ -762,8 +763,8 @@ test('the partner who did not do the update sees it too, after syncing', async (
   await phoneB.evaluate((f) => window.__syncTest.importFrames(f), frames);
   await phoneB.goto('.#/');
   const card = phoneB.locator('.checkin');
-  await expect(card.getByRole('heading', { name: 'Nicely done, Adam & Sam' })).toBeVisible();
-  await expect(card).toContainText('Our payday so far');
+  await expect(card.getByRole('heading', { name: /^Our \w+ payday$/ })).toBeVisible();
+  await expect(card).toContainText(/Nicely done( so far)? · /);
   await expect(card).not.toContainText('updated');
   await expect(card).toContainText('down £400');
   await expect(card.getByRole('button', { name: 'Undo the last update' })).toHaveCount(0);
@@ -773,7 +774,7 @@ test('the partner who did not do the update sees it too, after syncing', async (
   // It survives the app being reopened, without celebrating again, and
   // stays: the payday summary isn't dismissed.
   await phoneB.reload();
-  await expect(phoneB.locator('.checkin')).toContainText('Our payday so far');
+  await expect(phoneB.locator('.checkin')).toContainText(/Nicely done( so far)? · /);
   await phoneB.waitForTimeout(2500);
   await expect(phoneB.locator('.checkin.celebrate')).toHaveCount(0);
   await expect(phoneB.locator('.checkin').getByRole('button', { name: 'Dismiss' })).toHaveCount(0);
@@ -843,7 +844,7 @@ test('automatic sync: after one QR handshake, updates reach the other phone thro
   await phoneB.goto('.#/');
   await phoneB.reload();
   const card = phoneB.locator('.checkin');
-  await expect(card).toContainText('Our payday so far');
+  await expect(card).toContainText(/Nicely done( so far)? · /);
   await expect(card).toContainText('down £400');
   await expect(phoneB.locator('.dash-section', { hasText: 'Credit card debt' }).locator('.big-number')).toHaveText('£2,600');
 
@@ -936,7 +937,8 @@ test('a pension and a Junior ISA: their own cards and lines, never in net worth'
   await expect(card).toContainText("Ellie's Junior ISAup £300");
   await expect(card).toContainText("Ellie's Junior ISA over £5,000 for the first time");
   // "Nicely done" is about the couple's own money, which didn't move.
-  await expect(card.getByRole('heading')).toHaveText('Balances updated, Adam & Sam');
+  await expect(card).toContainText(/Updated( so far)? · /);
+  await expect(card).not.toContainText('Nicely done');
   await expect(page.locator('.net-worth')).toContainText('£1,000');
 });
 
@@ -1121,7 +1123,9 @@ test('the payday summary: every update in the window adds up, then it goes once 
   await page.getByLabel('New balance for Marcus Saver').fill('650');
   await page.getByRole('button', { name: /Save 1 update/ }).click();
   const card = page.locator('.checkin');
-  await expect(card).toContainText('Our payday so far · 27 Nov – 2 Dec');
+  await expect(card).toContainText('Nicely done so far · 27 Nov – 2 Dec');
+  await expect(card.getByRole('heading')).toHaveText('Our November payday');
+  await expect(card).not.toContainText('Adam & Sam'); // the names are at the top of Home already
   await expect(card).toContainText('down £200');
   // …and a total: £200 off the card and £150 saved.
   await expect(card.locator('.checkin-total')).toContainText('up £350');
@@ -1163,7 +1167,8 @@ test('a payday that went backwards isn’t “nicely done”, whatever its miles
   await page.getByLabel('New balance for Marcus Saver').fill('4400');
   await page.getByRole('button', { name: /Save 2 updates/ }).click();
   const card = page.locator('.checkin');
-  await expect(card.getByRole('heading')).toHaveText('Balances updated, Adam & Sam');
+  await expect(card).toContainText(/Updated( so far)? · /);
+  await expect(card).not.toContainText('Nicely done');
   await expect(card.locator('.checkin-total')).toContainText('down £550');
   await expect(card.locator('.milestones')).toContainText('Lowest card debt yet');
   await expect(card.locator('.positive')).toHaveCount(0);

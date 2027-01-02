@@ -208,9 +208,8 @@
   transform: translate(-50%, -50%);
 }
 
-/* Payday's own mark, shared by the payday card and the summary it becomes,
-   so it reads apart from the news line. Green on the payday card (it's an
-   action waiting); teal on the summary, like the progress it reports. */
+/* Payday's own mark, shared by the payday card and the summary it becomes.
+   Gold to go with the card's edge; plain when there's no gold edge. */
 .payday-mark {
   display: grid;
   place-items: center;
@@ -218,13 +217,13 @@
   height: 36px;
   flex: none;
   border-radius: 11px;
-  color: var(--brand-fg);
-  background: color-mix(in srgb, var(--brand) 22%, var(--surface));
+  color: var(--text-2);
+  background: var(--surface-2);
 }
 
-.home-card.checkin .payday-mark {
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+.gilt ~ .home-card-head .payday-mark {
+  color: var(--gilt-ink);
+  background: color-mix(in srgb, var(--gilt) 20%, var(--surface));
 }
 
 .home-card-head .grow {
@@ -240,6 +239,11 @@
 .payday-line strong {
   color: var(--text);
   font-weight: var(--fw-label);
+}
+
+/* On a narrow phone the dates move down together. */
+.payday-days {
+  white-space: nowrap;
 }
 
 .home-card-head + .checkin-lines,
