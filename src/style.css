@@ -15,4 +15,5 @@
 @import './styles/story.css'; /* Our story so far */
 @import './styles/photo.css'; /* account photos and type icons */
 @import './styles/motion.css'; /* The net-worth celebration and other motion */
+@import './styles/payday-moment.css'; /* Payday taking over the screen */
 @import './styles/settings.css'; /* Settings */

@@ -261,6 +261,8 @@ export interface DeviceState {
   relay?: RelayDeviceState | null;
   /** This phone's view of the latest payday update's card: celebrated yet, dismissed. */
   checkIn?: { key: string; celebrated: boolean; dismissed: boolean } | null;
+  /** The last payday (YYYY-MM) that took over this phone's screen (see PaydayMoment.tsx). */
+  paydaySeen?: string;
   /** When this phone last saved a backup file (absent until the first one). */
   lastBackupAt?: ISOTime | null;
 }

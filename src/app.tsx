@@ -13,6 +13,7 @@ import { Setup } from './ui/Setup';
 import { UpdateToast } from './ui/components/UpdateToast';
 import { UndoToast } from './ui/components/UndoToast';
 import { SwitchBank } from './ui/SwitchBank';
+import { PaydayMoment, PREVIEW_PAYDAY } from './ui/components/PaydayMoment';
 import { Splash } from './ui/components/Splash';
 import { Icon, type IconName } from './ui/components/Icon';
 import { pullReadings } from './integrations/t212';
@@ -46,6 +47,7 @@ export function App() {
   return (
     <>
       <Screens />
+      <PaydayMoment />
       {!(app === null && storeError()) && <Splash ready={app !== null} names={greetName} />}
     </>
   );
@@ -175,7 +177,17 @@ function Screens() {
   return (
     <div class="shell">
       {import.meta.env.VITE_DEV_BUILD === '1' && (
-        <div class="dev-banner">Dev build · mock data</div>
+        <div class="dev-banner">
+          Dev build · mock data
+          {route === '/' && setupDone && (
+            <>
+              {' · '}
+              <button class="dev-banner-play" onClick={() => window.dispatchEvent(new Event(PREVIEW_PAYDAY))}>
+                Play payday
+              </button>
+            </>
+          )}
+        </div>
       )}
       <main class={`screen ${setupDone ? '' : 'screen-setup'}`}>{screen}</main>
       {setupDone && (

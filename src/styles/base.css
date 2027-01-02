@@ -110,6 +110,18 @@ body::after {
   text-transform: uppercase;
 }
 
+/* Only ever in the dev build, so it stays as slim as the banner. */
+.dev-banner-play {
+  min-height: 0;
+  padding: 0 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-decoration: underline;
+}
+
 /* ---- typography ---------------------------------------------------------- */
 
 /* Headings wrap into even lines; running copy avoids a lone last word. */
