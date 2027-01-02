@@ -83,24 +83,6 @@ export function parsePaydayRule(raw: unknown): PaydayRule {
   }
 }
 
-const ordinal = (n: number) => {
-  const s = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th';
-  return `${n}${s}`;
-};
-
-/** "The working day on or before the 24th, first thing", for Settings. */
-export function describePaydayRule(rule: PaydayRule): string {
-  const when =
-    rule.kind === 'before-last-working-day'
-      ? 'The working day before the last working day'
-      : rule.kind === 'last-working-day'
-        ? 'The last working day'
-        : rule.kind === 'last-friday'
-          ? 'The last Friday (or the working day before)'
-          : `The ${ordinal(rule.day)} (or the working day before)`;
-  return `${when}, ${rule.arrives === 'morning' ? 'first thing' : 'from 4pm'}`;
-}
-
 /** The month's shared payday window (YYYY-MM-DD days, both inclusive). */
 export interface PaydayWindow {
   /** YYYY-MM of the month it belongs to. */

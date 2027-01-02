@@ -40,50 +40,6 @@
   font-weight: var(--fw-strong);
 }
 
-.tile-sub {
-  display: block;
-  margin-top: 2px;
-  font-size: var(--fs-footnote);
-  font-weight: var(--fw-body);
-  color: var(--text-2);
-  line-height: 1.4;
-}
-
-.steps {
-  list-style: none;
-  padding: 0;
-  counter-reset: step;
-}
-
-.steps li {
-  counter-increment: step;
-  position: relative;
-  padding: 0 0 14px 36px;
-  font-size: var(--fs-subhead);
-  line-height: 1.5;
-  color: var(--text-2);
-}
-
-.steps li:last-child {
-  padding-bottom: 0;
-}
-
-.steps li::before {
-  content: counter(step);
-  position: absolute;
-  left: 0;
-  top: -1px;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--surface-2);
-  color: var(--text);
-  font-size: var(--fs-caption);
-  font-weight: var(--fw-bold);
-}
-
 .qr-holder {
   display: grid;
   place-items: center;

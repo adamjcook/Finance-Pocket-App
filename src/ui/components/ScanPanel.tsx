@@ -47,7 +47,7 @@ export function ScanPanel({ onComplete, onCancel }: Props) {
       })
       .catch(() => {
         setError(
-          "Couldn't open the camera. Check that camera permission is allowed for this app in Chrome's site settings.",
+          'Couldn’t open the camera. Check that camera permission is allowed for this app in Chrome’s site settings.',
         );
       });
     return () => {
@@ -75,7 +75,7 @@ export function ScanPanel({ onComplete, onCancel }: Props) {
             ))}
           </div>
           <p class="small muted num" style="margin-top:8px">
-            {got} of {received.length} pieces — hold steady, missing pieces come around again
+            {got} of {received.length} codes. Hold steady, missed ones come round again
           </p>
         </>
       )}

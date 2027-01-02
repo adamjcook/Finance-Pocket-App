@@ -19,6 +19,8 @@ export function Sync() {
   const [speed, setSpeed] = useState(400);
   // Coarser codes for a camera that struggles (a laptop webcam, a soft focus).
   const [large, setLarge] = useState(false);
+  // This phone has shown its data since Sync was opened, so the next scan can finish the job.
+  const [shown, setShown] = useState(false);
   const [syncing, setSyncing] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -46,8 +48,16 @@ export function Sync() {
 
   const startShow = async (afterMerge: ApplyResult | null) => {
     setResult(afterMerge);
+    setShown(true);
     setMode('show');
     await startLoop(large);
+  };
+
+  /** Show the merged data back, unless they've already scanned this phone and have it all. */
+  const scanned = (r: ApplyResult) => {
+    if (!shown || !r.partnerHasAll) return void startShow(r);
+    setResult(r);
+    setMode('merged');
   };
 
   if (!app) return null;
@@ -71,17 +81,22 @@ export function Sync() {
         </header>
         {result && (
           <div class="card" style="margin-bottom:14px">
-            <div class="stat-line">
-              Balance updates merged <strong>{result.summary.newSnapshots}</strong>
-            </div>
-            <div class="stat-line">
-              Account changes <strong>{result.summary.accountsChanged}</strong>
-            </div>
-            <div class="stat-line">
-              Alias changes <strong>{result.summary.aliasesChanged}</strong>
-            </div>
+            {(
+              [
+                ['New balances', result.summary.newSnapshots],
+                ['Account changes', result.summary.accountsChanged],
+                ['Bank switches', result.summary.aliasesChanged],
+              ] as const
+            ).map(
+              ([label, count]) =>
+                count > 0 && (
+                  <div class="stat-line" key={label}>
+                    {label} <strong>{count}</strong>
+                  </div>
+                ),
+            )}
             <p class="small muted" style="margin:12px 0 10px">
-              When they're done, both phones should show this check code:
+              Once they’ve scanned, both phones should show this check code:
             </p>
             <div class="hash-code">{result.hash}</div>
           </div>
@@ -123,11 +138,23 @@ export function Sync() {
           style="width:100%;margin-top:10px"
           onClick={() => {
             stopLoop();
-            setMode(result ? 'merged' : 'idle');
+            setMode(result ? 'merged' : 'scan');
           }}
         >
-          {result ? `${partner ?? 'Partner'}’s got it` : 'Done'}
+          {result ? `${partner ?? 'Partner'}’s got it` : `Now scan ${partner ?? 'partner'}’s screen`}
         </button>
+        {!result && (
+          <button
+            class="btn-big btn-quiet"
+            style="width:100%;margin-top:6px"
+            onClick={() => {
+              stopLoop();
+              setMode('idle');
+            }}
+          >
+            Cancel
+          </button>
+        )}
       </div>
     );
   }
@@ -139,7 +166,7 @@ export function Sync() {
           <h1>Scan</h1>
           <p class="lede">Point the camera at the code on {partner ? `${partner}’s` : 'your partner’s'} phone.</p>
         </header>
-        <ScanPanel onComplete={(r) => void startShow(r)} onCancel={() => setMode('idle')} />
+        <ScanPanel onComplete={scanned} onCancel={() => setMode('idle')} />
       </div>
     );
   }
@@ -196,7 +223,7 @@ export function Sync() {
         <div class="list">
           <div class="list-row">
             <div class="grow">
-              <div class="row-title">Sync through your Worker</div>
+              <div class="row-title">On this phone</div>
               <div class="row-sub" style="white-space:normal" role="status">
                 {autoStatus}
               </div>
@@ -205,7 +232,7 @@ export function Sync() {
               class="switch"
               role="switch"
               aria-checked={autoOn}
-              aria-label="Sync through your Worker"
+              aria-label="Automatic sync on this phone"
               disabled={!canAuto}
               onClick={() =>
                 void patchDevice({ relay: { ...relay!, enabled: !autoOn } }).then(() => {
@@ -229,10 +256,12 @@ export function Sync() {
             </div>
           )}
         </div>
-        <p class="group-footer">
-          Everything is encrypted on this phone first. Your Worker keeps only a copy it can't read:
-          the key stays on your two phones, and travels between them only in the QR codes.
-        </p>
+        {hasWorker && (
+          <p class="group-footer">
+            Encrypted before it leaves this phone. Your Worker can’t read it: the key only ever passes between your
+            phones by QR code.
+          </p>
+        )}
       </section>
     </>
   );
@@ -243,8 +272,8 @@ export function Sync() {
         <h1>Sync</h1>
         <p class="lede">
           {autoOn
-            ? 'Your phones keep each other up to date through your Worker. Sync by QR code to link a new phone, or if they ever disagree.'
-            : 'Sit together: one of you shows, the other scans. No internet involved.'}
+            ? 'Your phones keep each other up to date. Use a QR code to link a new phone, or if they ever disagree.'
+            : 'Sit together: one of you shows, the other scans, then you swap. No internet needed.'}
         </p>
       </header>
 
@@ -258,7 +287,6 @@ export function Sync() {
           </span>
           <span class="grow">
             <span class="tile-title">Show my data</span>
-            <span class="tile-sub">Display a looping code for {them} to scan</span>
           </span>
           <Icon name="chevron" size={18} class="row-chevron" />
         </button>
@@ -268,7 +296,6 @@ export function Sync() {
           </span>
           <span class="grow">
             <span class="tile-title">Scan {partner ? `${partner}’s` : 'partner’s'} screen</span>
-            <span class="tile-sub">Use the camera to read their code</span>
           </span>
           <Icon name="chevron" size={18} class="row-chevron" />
         </button>
@@ -277,18 +304,6 @@ export function Sync() {
       {!hasWorker && autoSection}
 
       <section class="group" style="margin-top:28px">
-        <h2 class="group-label">How it works</h2>
-        <div class="card">
-          <ol class="steps">
-            <li>One phone taps <strong>Show my data</strong>; the other scans it.</li>
-            <li>The scanning phone merges everything and shows the combined result back.</li>
-            <li>The first phone scans that, and now you’re both up to date.</li>
-            <li>Check codes match on both phones? You're identical.</li>
-          </ol>
-        </div>
-      </section>
-
-      <section class="group">
         <h2 class="group-label">This phone</h2>
         <div class="list">
           <div class="list-row setting-row">

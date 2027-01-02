@@ -113,7 +113,7 @@ export function ourStory(state: SyncedState, today: string): Moment[] {
       if (p.value >= lowest) continue;
       const line = p.value > 0 ? lineAbove(p.value) : 0;
       if (p.value > 0 && line <= lowest) {
-        moments.push({ key: `low:${line}`, day: p.day, kind: 'low', title: `Card debt under ${money(line)} for the first time` });
+        moments.push({ key: `low:${line}`, day: p.day, kind: 'low', title: `Card debt under ${money(line)}` });
       }
       lowest = p.value;
     }
@@ -125,12 +125,12 @@ export function ourStory(state: SyncedState, today: string): Moment[] {
     for (const p of net.slice(1)) {
       if (p.value <= highest) continue;
       if (highest <= 0 && p.value > 0) {
-        moments.push({ key: 'net:positive', day: p.day, kind: 'net', title: 'Net worth above zero for the first time', detail: 'What you own now outweighs what you owe' });
+        moments.push({ key: 'net:positive', day: p.day, kind: 'net', title: 'Net worth above zero', detail: 'What you own now outweighs what you owe' });
       }
       const passed = netWorthLines(p.value).filter((t) => t > highest);
       if (passed.length) {
         const line = passed[passed.length - 1];
-        moments.push({ key: `net:${line}`, day: p.day, kind: 'net', title: `Net worth over ${money(line)} for the first time` });
+        moments.push({ key: `net:${line}`, day: p.day, kind: 'net', title: `Net worth over ${money(line)}` });
       }
       highest = p.value;
     }
@@ -176,7 +176,6 @@ export function ourStory(state: SyncedState, today: string): Moment[] {
         day,
         kind: 'switch',
         title: `${al.name} moved to ${to.institution || to.name}`,
-        detail: 'Its history came along too',
       });
     });
   }

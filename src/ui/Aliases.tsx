@@ -37,8 +37,7 @@ export function Aliases() {
       <header class="page-header" style="display:block;padding-top:6px">
         <h1>Bank switches</h1>
         <p class="lede">
-          Moving a card or pot to a new bank? Open it from Accounts and choose “Move to a new bank”. It keeps its name,
-          goal and chart.
+          To move another account, open it from Accounts.
         </p>
       </header>
 

@@ -135,7 +135,7 @@ export function PensionPotPage({
   return (
     <div>
       <HeldHeader back={{ route: '/', label: 'Home' }} picture={<PotAvatars state={state} pots={pots} size={48} />} name="Our pension pot">
-        Kept out of net worth, as it can’t be used until you retire.
+        Not in net worth, as you can’t use it until you retire.
       </HeldHeader>
       <section class="dash-section" aria-label="Our pension pot">
         <div class="dash-body held-body">
@@ -207,8 +207,7 @@ export function PensionPotPage({
           </ul>
           {looking && ahead && (
             <p class="ahead-note">
-              Adds up each pension’s own prediction. One that gets there first stays as it was then, with nothing taken
-              out. The State Pension isn’t included. An estimate, not a promise.
+              The first to get there stays as it was, with nothing taken out. The State Pension isn’t included. An estimate, not a promise.
             </p>
           )}
         </div>

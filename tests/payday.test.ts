@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  describePaydayRule,
   isPaydayFor,
   latestPaydayWindow,
   parsePaydayRule,
@@ -49,13 +48,6 @@ describe('payday rules', () => {
     expect(parsePaydayRule(null)).toEqual(MONZO);
     expect(parsePaydayRule({ kind: 'date', day: 40 })).toEqual(MONZO);
     expect(parsePaydayRule({ kind: 'last-working-day' })).toEqual({ kind: 'last-working-day', arrives: 'afternoon' });
-  });
-
-  it('describes a rule for Settings', () => {
-    expect(describePaydayRule(THE_24TH)).toBe('The 24th (or the working day before), first thing');
-    expect(describePaydayRule(MONZO)).toBe('The working day before the last working day, from 4pm');
-    expect(describePaydayRule({ kind: 'date', day: 1, arrives: 'morning' })).toMatch(/^The 1st/);
-    expect(describePaydayRule({ kind: 'date', day: 22, arrives: 'morning' })).toMatch(/^The 22nd/);
   });
 });
 

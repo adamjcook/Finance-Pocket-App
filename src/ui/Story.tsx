@@ -54,7 +54,7 @@ export function StoryPage() {
         <h1>Our story so far</h1>
         <p class="lede">
           {begun
-            ? `Everything worth remembering since ${monthYear(begun)}. It comes from the balances you both keep, so it’s the same on both phones.`
+            ? `Everything worth remembering since ${monthYear(begun)}.`
             : 'Your first balances start the story. Every card paid off and goal reached gets added here.'}
         </p>
       </header>

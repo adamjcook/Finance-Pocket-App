@@ -116,17 +116,17 @@ export function parseFrame(text: string): ParsedFrame | null {
  */
 export function asSyncPayload(value: unknown): SyncPayload {
   const p = value as Partial<SyncPayload> | null;
-  if (!p || typeof p !== 'object') throw new Error(`This isn't ${APP_NAME} data.`);
+  if (!p || typeof p !== 'object') throw new Error(`This isn’t ${APP_NAME} data.`);
   if (p.v !== 1) {
     throw new Error(
-      `This came from an app version this phone doesn't understand (v${String(p.v)}). Update both phones to the same version and try again.`,
+      `This came from an app version this phone doesn’t understand (v${String(p.v)}). Update both phones to the same version and try again.`,
     );
   }
   const s = p.settings;
   const ok =
     !!s && s.id === 'settings' && typeof s.updatedAt === 'string' &&
     [p.accounts, p.aliases, p.snapshots, p.voids].every(Array.isArray);
-  if (!ok) throw new Error(`This isn't complete ${APP_NAME} data — it may be damaged or from another app.`);
+  if (!ok) throw new Error(`This isn’t complete ${APP_NAME} data. It may be damaged or from another app.`);
   return p as SyncPayload;
 }
 
@@ -202,7 +202,7 @@ export class FrameCollector {
       offset += p.length;
     }
     if (crc32(blob) !== this.crc) {
-      throw new Error('Scanned data failed its integrity check — try scanning again.');
+      throw new Error('That scan didn’t come through cleanly. Try again.');
     }
     return decodePayloadBytes(blob);
   }

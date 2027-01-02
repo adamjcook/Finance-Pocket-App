@@ -188,8 +188,7 @@ export function DebtCard({ state, today, progress: debt, checkIn, window, foreca
     return (
       <div class="dash-body">
         <p class="empty-note">
-          No credit-card accounts yet. Add your cards and their balances to start tracking the
-          payoff together.
+          No credit cards yet. Add one from Accounts and watch it come down here.
         </p>
       </div>
     );
@@ -224,7 +223,7 @@ export function LoansCard({ state, today, progress: loans, checkIn, window }: Ca
         <ProgressRing pct={loans.pct} />
         <div class="grow">
           <div class="big-number">{formatMoneyWhole(loans.current, currency)}</div>
-          <div class="figure-caption">still owed on loans</div>
+          <div class="figure-caption">left to clear</div>
           <Change change={checkIn ? checkIn.loanChange : loans.delta30} goodWhen="down" window={window} currency={currency} />
         </div>
       </div>
@@ -239,7 +238,7 @@ export function SavingsCard({ state, device, today, progress: growth, checkIn, w
   if (growth.series.length === 0) {
     return (
       <div class="dash-body">
-        <p class="empty-note">No savings or investments yet. Add a pot from Accounts and watch it grow here.</p>
+        <p class="empty-note">No savings or investments yet. Add one from Accounts and watch it grow here.</p>
       </div>
     );
   }
@@ -271,7 +270,7 @@ export function SavingsCard({ state, device, today, progress: growth, checkIn, w
       <div class="figure-row">
         <div class="grow">
           <div class="big-number">{formatMoneyWhole(growth.current, currency)}</div>
-          <div class="figure-caption">saved and invested between you</div>
+          <div class="figure-caption">between you</div>
         </div>
         <Change
           change={checkIn ? checkIn.savingsChange : growth.delta30}

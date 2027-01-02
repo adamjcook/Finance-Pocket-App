@@ -125,7 +125,7 @@ function Screens() {
     if (!error) return null;
     return (
       <div class="loading">
-        {`Couldn't open this phone's storage (${error.message}). Close the app fully and reopen it; if this keeps happening, check Chrome isn't blocking site data.`}
+        {`Couldn’t open this phone’s storage (${error.message}). Close the app fully and reopen it; if this keeps happening, check Chrome isn’t blocking site data.`}
       </div>
     );
   }

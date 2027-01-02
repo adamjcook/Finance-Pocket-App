@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /**
  * The device record as actually stored in IndexedDB. The screen updates a
@@ -148,7 +148,7 @@ test('setup, accounts, balance updates, and dashboard progress', async ({ page }
   // A loan gets its own dashboard card and stays out of the card-payoff goal
   await addAccount(page, 'Car Loan', 'Loan', '9000');
   await page.goto('.#/');
-  await expect(page.getByText('still owed on loans')).toBeVisible();
+  await expect(page.locator('.dash-section', { hasText: 'Loans' }).getByText('left to clear')).toBeVisible();
   const loansCard = page.locator('.dash-section', { hasText: 'Loans' });
   await expect(loansCard.getByRole('img', { name: '0% paid off' })).toBeVisible(); // ring, like the cards'
   await expect(loansCard.locator('.big-number')).toHaveText('£9,000');
@@ -166,7 +166,7 @@ test('setup, accounts, balance updates, and dashboard progress', async ({ page }
   // Each pay-off goal shows inside its own card, not in a separate Goals card.
   await page.goto('.#/');
   const cards = page.locator('.dash-section', { hasText: 'Credit card debt' });
-  const loans = page.locator('.dash-section', { hasText: 'still owed on loans' });
+  const loans = page.locator('.dash-section', { hasText: 'Loans' });
   await expect(cards).toContainText(`to clear it by Jun ${year}`);
   await expect(cards).toContainText('£1,500 left');
   await expect(cards.getByRole('img', { name: 'Barclaycard: 50% paid off' })).toBeVisible();
@@ -190,7 +190,7 @@ test('second phone joins via setup and owners stay consistent (no flip)', async 
   // run headless, so pipe A's frames through the sync hook — the same merge
   // the ScanPanel performs — and verify the app leaves setup on its own.
   await phoneB.goto('.');
-  await expect(phoneB.getByRole('button', { name: "Join your partner's setup" })).toBeVisible();
+  await expect(phoneB.getByRole('button', { name: 'Join your partner’s setup' })).toBeVisible();
   const frames = await phoneA.evaluate(() => window.__syncTest.exportFrames());
   await phoneB.evaluate((f) => window.__syncTest.importFrames(f), frames);
 
@@ -223,11 +223,71 @@ test('second phone joins via setup and owners stay consistent (no flip)', async 
   await expect(phoneA.locator('.setting-row', { hasText: 'Your partner' }).locator('input')).toHaveValue('Sam');
   await expect(phoneA.locator('.setting-row', { hasText: /^You/ }).first().locator('input')).toHaveValue('Adam');
   await phoneB.goto('.#/settings');
-  const whose = phoneB.getByRole('group', { name: 'Which of you is this phone?' });
+  const whose = phoneB.getByRole('group', { name: 'Whose phone is this?' });
   await whose.getByRole('button', { name: 'Sam' }).click();
   await expect(phoneB.getByRole('group', { name: 'This phone is' }).getByRole('button', { name: 'Sam' })).toHaveAttribute('aria-pressed', 'true');
   await expect(phoneB.locator('.setting-row', { hasText: 'Your partner' }).locator('input')).toHaveValue('Adam');
 
+  await contextA.close();
+  await contextB.close();
+});
+
+/** A camera that sees whatever `look` last held up to it. */
+async function fakeCamera(phone: Page) {
+  await phone.addInitScript(() => {
+    const view = document.createElement('canvas');
+    view.width = view.height = 900;
+    (window as unknown as { __look: (url: string) => void }).__look = (url) => {
+      const img = new Image();
+      img.onload = () => {
+        const ctx = view.getContext('2d')!;
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, 900, 900);
+        ctx.drawImage(img, 50, 50, 800, 800);
+      };
+      img.src = url;
+    };
+    navigator.mediaDevices.getUserMedia = async () => {
+      view.getContext('2d')!.fillRect(0, 0, 900, 900);
+      return view.captureStream(20);
+    };
+  });
+}
+
+/** Point one phone's camera at the other's looping codes until `seen` passes. */
+async function scanFrom(camera: Page, screen: Page, seen: Locator) {
+  await expect(async () => {
+    const url = await screen.locator('.qr-holder canvas').evaluate((c) => (c as HTMLCanvasElement).toDataURL());
+    await camera.evaluate((u) => (window as unknown as { __look: (url: string) => void }).__look(u), url);
+    await expect(seen).toBeVisible({ timeout: 150 });
+  }).toPass({ timeout: 30000, intervals: [50] });
+}
+
+test('the sync screens lead both phones through showing, scanning and swapping', async ({ browser }) => {
+  const contextA = await browser.newContext();
+  const contextB = await browser.newContext();
+  const phoneA = await contextA.newPage();
+  const phoneB = await contextB.newPage();
+  await fakeCamera(phoneA);
+  await fakeCamera(phoneB);
+  await completeSetup(phoneA, 'Adam', 'Sam');
+  await addAccount(phoneA, 'A Card', 'Credit card', '3000');
+  await completeSetup(phoneB, 'Sam', 'Adam');
+  await addAccount(phoneB, 'B Card', 'Credit card', '2000');
+
+  await phoneA.goto('.#/sync');
+  await phoneA.getByRole('button', { name: 'Show my data' }).click();
+  await phoneB.goto('.#/sync');
+  await phoneB.getByRole('button', { name: /^Scan .* screen$/ }).click();
+  await scanFrom(phoneB, phoneA, phoneB.getByRole('heading', { name: 'Now show this back' }));
+
+  // The phone that showed first is told to scan next, and that finishes it.
+  await phoneA.getByRole('button', { name: /^Now scan .* screen$/ }).click();
+  await scanFrom(phoneA, phoneB, phoneA.getByRole('heading', { name: 'All synced up' }));
+  await phoneB.getByRole('button', { name: /got it$/ }).click();
+  await expect(phoneB.getByRole('heading', { name: 'All synced up' })).toBeVisible();
+  const code = await phoneA.locator('.hash-code').textContent();
+  await expect(phoneB.locator('.hash-code')).toHaveText(code!);
   await contextA.close();
   await contextB.close();
 });
@@ -611,7 +671,7 @@ test('pot goals on Home, 0% deal and stale-balance pills, and the Reminders sect
   await page.getByRole('button', { name: /Trading 212 and reminders/ }).click();
   const toggle = page.getByRole('switch', { name: 'Notifications on this phone' });
   await expect(toggle).toBeDisabled();
-  await expect(page.getByText(/Reminders are sent by the same Worker/)).toBeVisible();
+  await expect(page.getByText(/Add the Worker address and token above first/)).toBeVisible();
   await page.getByPlaceholder('Paste address').fill('https://t212.example');
   await page.getByPlaceholder('Paste address').press('Tab');
   await page.getByPlaceholder('FINPAIR_TOKEN').fill('tok');
@@ -758,7 +818,7 @@ test('the partner who did not do the update sees it too, after syncing', async (
   // did it), celebrating once (net worth went up), but with no Undo — that's
   // Adam's to take back.
   await phoneB.goto('.');
-  await expect(phoneB.getByRole('button', { name: "Join your partner's setup" })).toBeVisible();
+  await expect(phoneB.getByRole('button', { name: 'Join your partner’s setup' })).toBeVisible();
   const frames = await phoneA.evaluate(() => window.__syncTest.exportFrames());
   await phoneB.evaluate((f) => window.__syncTest.importFrames(f), frames);
   await phoneB.goto('.#/');
@@ -826,11 +886,11 @@ test('automatic sync: after one QR handshake, updates reach the other phone thro
 
   // One QR sync each way: Sam's phone joins, and the phones swap the key.
   await phoneB.goto('.');
-  await expect(phoneB.getByRole('button', { name: "Join your partner's setup" })).toBeVisible();
+  await expect(phoneB.getByRole('button', { name: 'Join your partner’s setup' })).toBeVisible();
   await phoneB.evaluate((f) => window.__syncTest.importFrames(f), await phoneA.evaluate(() => window.__syncTest.exportFrames()));
   await phoneA.evaluate((f) => window.__syncTest.importFrames(f), await phoneB.evaluate(() => window.__syncTest.exportFrames()));
   await phoneA.reload();
-  await expect(phoneA.getByRole('switch', { name: 'Sync through your Worker' })).toHaveAttribute('aria-checked', 'true');
+  await expect(phoneA.getByRole('switch', { name: 'Automatic sync on this phone' })).toHaveAttribute('aria-checked', 'true');
 
   // Adam does a payday update: it goes straight up, with a note for Sam.
   await phoneA.goto('.#/update');
@@ -997,7 +1057,7 @@ test('two pensions make one pot: together now, and together for retirement', asy
   }
   await page.goto('.#/');
   await expect(row).toContainText('at retirement');
-  await expect(page.locator('.held-rows-note')).toHaveText(['Not in net worth. Predictions are in today’s money.', 'Not in net worth.']);
+  await expect(page.locator('.held-rows-note')).toHaveText(['Not in net worth.', 'Not in net worth.']);
 });
 
 test('a page opens at its top, and going back returns to your place', async ({ page }) => {
@@ -1251,7 +1311,7 @@ test('backups: Settings asks for one once there is history, saving it clears the
   // Settings says when, and it's remembered after a reload.
   await page.goto('.#/settings');
   await page.reload();
-  await expect(page.locator('.group-footer', { hasText: 'This phone last saved one on' })).toBeVisible();
+  await expect(page.locator('.group-footer', { hasText: 'Last saved' })).toBeVisible();
   await expect(nudge).toHaveCount(0);
 
   // The saved file restores everything on a new phone.

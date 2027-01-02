@@ -76,7 +76,7 @@ export async function call<T>(link: T212Link, path: string, init: RequestInit = 
       cache: 'no-store',
     });
   } catch {
-    throw new Error("Couldn't reach the Worker — check its address, or that you're online.");
+    throw new Error('Couldn’t reach your Worker. Check the address, and that this phone is online.');
   }
   const body = (await res.json().catch(() => ({}))) as T & { error?: string };
   if (!res.ok) throw new Error(body.error ?? `The Trading 212 link returned HTTP ${res.status}.`);
@@ -96,7 +96,7 @@ function rejectWrongCurrency(readings: T212Reading[], currency: string) {
   const wrong = readings.find((r) => r.currency !== currency);
   if (wrong) {
     throw new Error(
-      `Trading 212 reports in ${wrong.currency} but ${APP_NAME} is set to ${currency} — readings weren't added.`,
+      `Trading 212 reports in ${wrong.currency} but ${APP_NAME} is set to ${currency}, so readings weren’t added.`,
     );
   }
 }
@@ -122,7 +122,7 @@ async function fail(err: unknown): Promise<never> {
   // can't be reached at all; say what that means instead.
   const message =
     err instanceof TypeError
-      ? "Couldn't reach your Worker. Check the address, and that this phone is online."
+      ? 'Couldn’t reach your Worker. Check the address, and that this phone is online.'
       : err instanceof Error
         ? err.message
         : String(err);

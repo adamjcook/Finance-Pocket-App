@@ -131,9 +131,9 @@ function Home({ state, device }: { state: SyncedState; device: DeviceState }) {
   // For a check-in that went the wrong way: one line of what's still true.
   const perspective =
     debt.pct >= 1
-      ? `Still ${Math.round(debt.pct)}% of your card debt cleared overall. One month doesn't undo that.`
+      ? `Still ${Math.round(debt.pct)}% of your card debt cleared overall. One month doesn’t undo that.`
       : loans.pct >= 1
-        ? `Still ${Math.round(loans.pct)}% of your loans paid off overall. One month doesn't undo that.`
+        ? `Still ${Math.round(loans.pct)}% of your loans paid off overall. One month doesn’t undo that.`
         : growth.current > 0
           ? `Your savings still stand at ${formatMoneyWhole(growth.current, currency)}.`
           : null;
@@ -291,7 +291,8 @@ function Home({ state, device }: { state: SyncedState; device: DeviceState }) {
             ))}
           </p>
         )}
-        {lastUpdate && <div class="hero-note">Balances as of {formatDay(lastUpdate)}</div>}
+        {/* The payday card says when, while it's up. */}
+        {lastUpdate && !paydayDue && <div class="hero-note">Balances as of {formatDay(lastUpdate)}</div>}
       </section>
 
       {!hasAccounts && (

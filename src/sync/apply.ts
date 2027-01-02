@@ -7,6 +7,8 @@ import { newRelayKey, relayChannel, settleKey } from './relay';
 export interface ApplyResult {
   summary: MergeSummary;
   hash: string;
+  /** The phone it came from already holds everything this one does. */
+  partnerHasAll: boolean;
 }
 
 /** Merge a payload (partner sync or backup file) into this phone's state. */
@@ -32,7 +34,7 @@ export async function applyPayload(payload: SyncPayload): Promise<ApplyResult> {
   }
   const hash = await stateHash(getStore().state);
   await patchDevice({ lastSyncAt: new Date().toISOString(), lastSyncStateHash: hash });
-  return { summary, hash };
+  return { summary, hash, partnerHasAll: (await stateHash(payload)) === hash };
 }
 
 /**

@@ -30,12 +30,12 @@ describe('ourStory', () => {
     const story = ourStory(s, '2026-11-27');
     expect(story.map((m) => [m.day, m.title])).toEqual([
       ['2026-01-31', 'Where it began'],
-      ['2026-02-28', 'Card debt under £3,000 for the first time'],
+      ['2026-02-28', 'Card debt under £3,000'],
       ['2026-04-30', 'All the card debt cleared'],
       ['2026-04-30', 'Barclaycard paid off'],
       ['2026-04-30', 'Wedding Fund reached its goal'],
-      ['2026-04-30', 'Net worth above zero for the first time'],
-      ['2026-04-30', 'Net worth over £2,000 for the first time'],
+      ['2026-04-30', 'Net worth above zero'],
+      ['2026-04-30', 'Net worth over £2,000'],
     ]);
     expect(story[0].detail).toBe('£3,500 on the cards · £500 saved');
   });
@@ -46,7 +46,7 @@ describe('ourStory', () => {
       snapshots: [snap('card', '2026-01-31', 5500_00), snap('card', '2026-02-28', 2500_00)],
     });
     const lows = ourStory(s, '2026-11-27').filter((m) => m.kind === 'low');
-    expect(lows.map((m) => m.title)).toEqual(['Card debt under £3,000 for the first time']);
+    expect(lows.map((m) => m.title)).toEqual(['Card debt under £3,000']);
   });
 
   it("forgets a moment when its balance is undone", () => {
