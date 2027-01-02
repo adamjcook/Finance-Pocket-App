@@ -81,6 +81,65 @@
   }
 }
 
+/* ---- the payday card's gold edge --------------------------------------------
+   Two laps of a glint each time the card comes into view, with a sparkle as it
+   passes each point (components/Gilt.tsx works out when), then still gold.
+   Only transform and opacity move. */
+@media (prefers-reduced-motion: no-preference) {
+  .gilt.lit {
+    --lap: 4400ms;
+  }
+
+  .gilt.lit .gilt-glint {
+    animation:
+      gilt-turn var(--lap) linear var(--gilt-delay) 2 both,
+      gilt-shine calc(var(--lap) * 2) ease-in-out var(--gilt-delay) both;
+  }
+
+  .gilt.lit .gilt-sparkle {
+    animation: gilt-sparkle var(--lap) linear calc(var(--gilt-delay) + var(--lap) * var(--pass) - 60ms) 2 both;
+  }
+}
+
+@keyframes gilt-turn {
+  from {
+    transform: translate(-50%, -50%) rotate(300deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(660deg);
+  }
+}
+
+@keyframes gilt-shine {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  3%,
+  97% {
+    opacity: 1;
+  }
+}
+
+/* A quick catch of the light, a slower fade, then dark until the next lap. */
+@keyframes gilt-sparkle {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  5% {
+    opacity: 1;
+    transform: scale(1);
+    animation-timing-function: ease-in;
+  }
+  18%,
+  100% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
 /* ---- motion ---------------------------------------------------------------- */
 
 @media (prefers-reduced-motion: no-preference) {

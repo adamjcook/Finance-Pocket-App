@@ -44,6 +44,8 @@
   --focus: color-mix(in srgb, var(--brand-fg) 70%, transparent);
 
   --card-shadow: none;
+  --gilt: #a98542; /* the payday card's gold edge… */
+  --gilt-glint: #ffe7a8; /* …and the light that runs along it */
   --overlay-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
   --radius-lg: 20px;
   --radius: 14px;
@@ -99,6 +101,8 @@
   /* A hairline edge as well as the lift, so white cards hold their shape on
      the pale page. */
   --card-shadow: 0 0 0 1px rgb(30 26 18 / 0.07), 0 1px 2px rgb(16 24 40 / 0.05), 0 2px 6px rgb(16 24 40 / 0.06);
+  --gilt: #e0c98c;
+  --gilt-glint: #d79600;
   --chart-fill: 0.4;
   --overlay-shadow: 0 12px 32px rgb(16 24 40 / 0.16);
   --fw-body: 425;

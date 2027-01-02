@@ -161,6 +161,53 @@
   margin: -4px -8px 0 0;
 }
 
+/* The payday card's gold edge (components/Gilt.tsx). Drawn over the card's
+   rim, so it takes no room; its light is in motion.css. */
+.home-card.payday,
+.home-card.checkin {
+  position: relative;
+}
+
+.gilt,
+.gilt-edge {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.gilt-edge {
+  padding: 2px; /* whole pixels, or some sides come out thicker than others */
+  overflow: hidden;
+  background: var(--gilt);
+  /* Everything but the rim is masked out. */
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+/* A wedge of light, big enough to reach the corners however it's turned. */
+.gilt-glint {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 260%;
+  aspect-ratio: 1;
+  opacity: 0;
+  background: conic-gradient(transparent 290deg, var(--gilt-glint) 352deg, transparent 360deg);
+  transform: translate(-50%, -50%);
+}
+
+.gilt-sparkle {
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+  opacity: 0;
+  background: var(--gilt-glint);
+  clip-path: polygon(50% 0, 59% 41%, 100% 50%, 59% 59%, 50% 100%, 41% 59%, 0 50%, 41% 41%);
+}
+
 /* Payday's own mark, shared by the payday card and the summary it becomes,
    so it reads apart from the news line. Green on the payday card (it's an
    action waiting); teal on the summary, like the progress it reports. */
