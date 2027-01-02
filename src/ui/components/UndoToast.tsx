@@ -10,6 +10,7 @@ interface Pending {
   id: number;
   text: string;
   undo: () => Promise<void> | void;
+  label: string;
 }
 
 const SHOW_FOR_MS = 12000;
@@ -18,9 +19,9 @@ let nextId = 1;
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((l) => l());
 
-export function showUndo(text: string, undo: Pending['undo']): void {
+export function showUndo(text: string, undo: Pending['undo'], label = 'Undo'): void {
   const id = nextId++;
-  pending = { id, text, undo };
+  pending = { id, text, undo, label };
   notify();
   setTimeout(() => {
     if (pending?.id === id) {
@@ -43,7 +44,7 @@ export function UndoToast() {
     return () => void listeners.delete(listener);
   }, []);
   if (!pending) return null;
-  const { undo, text } = pending;
+  const { undo, text, label } = pending;
   return (
     <div class="toast" role="status">
       <span style="flex:1">{text}</span>
@@ -54,7 +55,7 @@ export function UndoToast() {
           void undo();
         }}
       >
-        Undo
+        {label}
       </button>
       <button class="btn-icon btn-quiet" aria-label="Dismiss" onClick={clear}>
         <Icon name="x" size={18} />

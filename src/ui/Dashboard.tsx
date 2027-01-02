@@ -12,7 +12,7 @@ import {
   todayISO,
 } from '../logic/progress';
 import { formatMoneyWhole } from '../logic/money';
-import { dayRange, localDay, paydaySummary } from '../logic/payday';
+import { dayRange, localDay, paydaySummary, windowMonthName } from '../logic/payday';
 import { checkInFor, latestUpdateBatch } from '../logic/checkin';
 import { cardForecast } from '../logic/news';
 import { ourStory } from '../logic/story';
@@ -21,7 +21,6 @@ import { heldCardAccounts, heldCardName, HeldRows, potAccounts, PotCard } from '
 import { whenSplashGone } from './components/Splash';
 import { LogoMark } from './components/LogoMark';
 import { Confetti } from './components/Confetti';
-import { CountUp } from './components/CountUp';
 import { navigate } from '../router';
 import { CheckInCard, NewsLine, PaydayCard } from './components/HomeCards';
 import { DebtCard, LoansCard, SavingsCard } from './components/HomeSections';
@@ -62,11 +61,15 @@ function Home({ state, device }: { state: SyncedState; device: DeviceState }) {
   const memo = batch && device.checkIn?.key === batch.key ? device.checkIn : null;
   const mine = !!batch && batch.deviceId === device.deviceId;
   const counted = !!batch && batch.ids.some((id) => summary.updateIds.includes(id));
-  const checkIn = counted && summary.status === 'open' ? checkInFor(state, batch!, day0) : null;
+  const lastUpdateIn = counted && summary.status === 'open' ? checkInFor(state, batch!, day0) : null;
+  // While payday is on, everything on Home reports the whole of it, so net
+  // worth and the cards never disagree with the summary above them.
+  const checkIn = summary.status === 'open' ? summary.checkIn : null;
   // Undoing the payday's only update: say so, with a way to do it again.
   const undone =
     !!batch && batch.voided && mine && summary.status === 'waiting' && localDay(batch.at) >= summary.window.opens && !memo?.dismissed;
-  const shouldCelebrate = !!checkIn && checkIn.netChange > 0 && !memo?.celebrated;
+  // Each update that leaves you better off, unless payday as a whole is still down.
+  const shouldCelebrate = !!lastUpdateIn && lastUpdateIn.netChange > 0 && checkIn!.netChange > 0 && !memo?.celebrated;
 
   // A better-off update plays its moment once per phone: on the saving phone
   // on arriving Home, on the other the first time Home opens after syncing —
@@ -113,20 +116,19 @@ function Home({ state, device }: { state: SyncedState; device: DeviceState }) {
   const pots = potAccounts(state, today);
   const held = heldCardAccounts(state, pots);
 
-  // Each held account's move in the check-in's update, so its row agrees with
-  // the card above (balances just after the update vs just before it).
+  // Each held account's move this payday, so its row agrees with the card
+  // above (balances now vs without the payday's updates).
   const heldNow = new Map<string, number>();
   const heldBefore = new Map<string, number>();
-  if (batch && !batch.voided) {
-    const ids = new Set(batch.ids);
-    const upTo = state.snapshots.filter((s) => s.at <= batch.at);
-    for (const [id, snap] of latestBalances({ ...state, snapshots: upTo })) heldNow.set(id, snap.balance);
-    for (const [id, snap] of latestBalances({ ...state, snapshots: upTo.filter((s) => !ids.has(s.id)) })) {
+  if (checkIn) {
+    const ids = new Set(summary.updateIds);
+    for (const [id, snap] of latestBalances(state)) heldNow.set(id, snap.balance);
+    for (const [id, snap] of latestBalances({ ...state, snapshots: state.snapshots.filter((s) => !ids.has(s.id)) })) {
       heldBefore.set(id, snap.balance);
     }
   }
   const names = `${settings.partnerAName} & ${settings.partnerBName}`;
-  const changeWindow = checkIn ? 'since the last update' : 'last 30 days';
+  const changeWindow = checkIn ? 'this payday' : 'last 30 days';
   // For a check-in that went the wrong way: one line of what's still true.
   const perspective =
     debt.pct >= 1
@@ -153,6 +155,9 @@ function Home({ state, device }: { state: SyncedState; device: DeviceState }) {
   ]
     .filter((m) => m.change !== 0)
     .map((m) => ({ ...m, good: m.goodWhen === 'down' ? m.change < 0 : m.change > 0 }));
+  // Once it's over, how it went stays beside net worth until the next one.
+  const paydayResult = summary.status === 'closed' ? summary.checkIn!.netChange : 0;
+  const paydayName = `Our ${windowMonthName(summary.window)} payday`;
   const monthVerdict = summary.status === 'closed' && verdictParts.length > 0 ? verdictParts : null;
   const visible = device.dashboardOrder.filter(
     (k) =>
@@ -190,20 +195,26 @@ function Home({ state, device }: { state: SyncedState; device: DeviceState }) {
       </header>
 
       {/* The payday summary shows only while payday is on; once its window
-          has closed, the "Since our payday" line takes over. */}
+          has closed, a line beside net worth takes over. */}
       {paydayOpen ? (
         <CheckInCard
           checkIn={summary.checkIn!}
           names={names}
-          payday={{ label: 'Our payday so far', days: dayRange(summary.window.opens, summary.closes) }}
+          payday={
+            // A late update is that one day's, and there's no more of it to come.
+            summary.closes === summary.window.closes
+              ? { label: 'Our payday so far', days: dayRange(summary.window.opens, summary.closes) }
+              : { label: paydayName, days: `updated ${dayRange(summary.closes, summary.closes)}` }
+          }
           open
           perspective={perspective}
           currency={currency}
-          undoIds={mine && checkIn && !batch!.voided ? batch!.ids : null}
+          undoIds={mine && lastUpdateIn && !batch!.voided ? batch!.ids : null}
           celebrate={celebrating}
+          countFrom={checkIn!.netChange - (lastUpdateIn?.netChange ?? 0)}
         />
       ) : undone ? (
-        <CheckInCard checkIn={null} names={names} payday={null} currency={currency} perspective={null} onDismiss={dismissCheckIn} />
+        <CheckInCard checkIn={null} names={names} payday={null} currency={currency} perspective={null} undoneIds={batch!.ids} onDismiss={dismissCheckIn} />
       ) : (
         paydayDue && <PaydayCard window={summary.window} today={localDay(new Date())} lastUpdate={lastUpdate}
             names={names}
@@ -221,16 +232,10 @@ function Home({ state, device }: { state: SyncedState; device: DeviceState }) {
           <span class={`net-worth num ${netWorth < 0 ? 'negative' : ''}`}>{formatMoneyWhole(netWorth, currency)}</span>
           {netChange !== 0 && (
             <span class="net-change">
-              <span
-                class={`delta ${netChange > 0 ? 'delta-up' : 'delta-flat'} ${celebrating && checkIn ? 'celebrate' : ''}`}
-              >
+              <span class={`delta ${netChange > 0 ? 'delta-up' : 'delta-flat'}`}>
                 <Icon name={netChange > 0 ? 'up' : 'down'} />
                 <span class="visually-hidden">{netChange > 0 ? 'up ' : 'down '}</span>
-                {celebrating && checkIn ? (
-                  <CountUp from={0} to={Math.abs(netChange)} currency={currency} />
-                ) : (
-                  formatMoneyWhole(Math.abs(netChange), currency)
-                )}
+                {formatMoneyWhole(Math.abs(netChange), currency)}
               </span>
               <span class="delta-note">{changeWindow}</span>
             </span>
@@ -260,17 +265,23 @@ function Home({ state, device }: { state: SyncedState; device: DeviceState }) {
           </div>
         )}
         {confetti && checkIn && (
-          // Bursts from the change as the count lands; more when there's a milestone.
+          // Bursts from the summary's total as its count lands; more when there's a milestone.
           <Confetti
-            originSelector=".net-change .delta"
+            originSelector=".checkin-sum"
             delay={1000}
             count={checkIn.milestones.length > 0 ? 64 : 40}
             onDone={() => setConfetti(false)}
           />
         )}
+        {Math.round(paydayResult / 100) !== 0 && (
+          <p class="month-verdict payday-result">
+            {paydayName}: {paydayResult > 0 ? 'up' : 'down'}{' '}
+            <strong class={`num ${paydayResult > 0 ? 'positive' : ''}`}>{formatMoneyWhole(Math.abs(paydayResult), currency)}</strong>
+          </p>
+        )}
         {monthVerdict && (
           <p class="month-verdict">
-            Since our payday:{' '}
+            {Math.round(paydayResult / 100) !== 0 ? 'Since then' : 'Since our payday'}:{' '}
             {monthVerdict.map((m, i) => (
               <span key={m.label}>
                 {i > 0 && ' · '}

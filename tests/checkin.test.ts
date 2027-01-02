@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkInFor, latestUpdateBatch, looksLikeATypo, summariseCheckIn } from '../src/logic/checkin';
+import { checkInFor, latestUpdateBatch, looksLikeATypo, summariseCheckIn, wholeChanges } from '../src/logic/checkin';
 import { netWorthLines, netWorthMilestone } from '../src/logic/progress';
 import { addSnapshots, voidSnapshot } from '../src/model/repo';
 import { account, snapshot, state } from './helpers';
@@ -192,5 +192,17 @@ describe('pensions and Junior ISAs', () => {
       'Pension over £45,000 for the first time',
       "Ellie's Junior ISA over £5,000 for the first time",
     ]);
+  });
+});
+
+describe('wholeChanges', () => {
+  it('rounds to whole pounds that still add up to the total', () => {
+    for (const changes of [[100_50, 100_50], [-100_50, -100_50], [33_40, 33_40, 33_40], [-200_49, 50_49, 10_49], [40], [300_00, -50_00], []]) {
+      const { parts, total } = wholeChanges(changes);
+      const exact = changes.reduce((a, b) => a + b, 0);
+      expect(parts.reduce((a, b) => a + b, 0)).toBe(total);
+      expect(Math.abs(total - exact)).toBeLessThanOrEqual(50);
+      parts.forEach((p, i) => expect(Math.abs(p - changes[i])).toBeLessThan(100));
+    }
   });
 });

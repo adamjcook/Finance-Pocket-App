@@ -233,11 +233,17 @@
   margin-top: 2px;
   padding-top: 8px;
   border-top: 1px solid var(--separator);
+  flex-wrap: wrap;
   font-weight: var(--fw-strong);
 }
 
-.checkin-lines .checkin-total strong {
+/* The card's one big figure, and its only green one. */
+.checkin-sum {
+  display: inline-block; /* so it can pop as its count lands */
+  font-size: var(--fs-title);
+  line-height: 1.15;
   font-weight: var(--fw-bold);
+  letter-spacing: -0.03em;
 }
 
 .checkin-total + li {
@@ -277,12 +283,18 @@
   text-wrap: pretty;
 }
 
-/* While payday is still on, "Add more balances" sits beside Undo on one
-   centred line. Undo alone keeps its words in line with the card's text. */
+/* The card itself is focused after an undo, for screen readers only. */
+.home-card.checkin:focus {
+  outline: none;
+}
+
+/* Undo sits across the card from "Add more". The gaps keep their 48px tap
+   areas apart, side by side or (on a narrow phone) one above the other. */
 .checkin-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  gap: 14px 12px;
   margin-top: 16px;
 }
 
@@ -295,8 +307,12 @@
   padding: 0 10px;
 }
 
-.checkin-actions.undo-only {
-  margin: 12px 0 -6px -10px;
+.checkin-undo {
+  margin: 0 -10px 0 auto;
+}
+
+.checkin-actions.after-undo {
+  margin-top: 0;
 }
 
 /* Whether the two phones agree: quiet when they do, a way to fix it when not. */
