@@ -52,12 +52,13 @@
 
 .payday-moment-mark svg {
   position: relative;
-  width: 54px;
-  height: 54px;
+  width: 48px; /* half the tile, as on the card */
+  height: 48px;
 }
 
 .payday-moment-day {
   stroke-width: 3;
+  transition: stroke-width 400ms ease-out;
   transform-box: fill-box;
   transform-origin: center;
 }
@@ -108,7 +109,8 @@
   max-width: 30ch;
   margin-top: 14px;
   font-size: var(--fs-lead);
-  color: var(--text-2);
+  /* A little stronger than usual, for when a wave passes behind. */
+  color: color-mix(in srgb, var(--text) 50%, var(--text-2));
   text-wrap: pretty;
 }
 
@@ -133,13 +135,17 @@
 }
 
 /* "Not now": all but the calendar goes, and that flies to the card. */
-.payday-moment.leaving :is(h1, p, .payday-moment-actions, .payday-moment-wash, .payday-moment-ring) {
+.payday-moment.leaving :is(h1, p, .payday-moment-actions, .payday-moment-light) {
   opacity: 0;
-  transition: opacity 160ms ease-out;
+  transition: opacity 120ms ease-out;
 }
 
 .payday-moment.leaving .payday-moment-fill {
   opacity: 0;
+}
+
+.payday-moment.leaving .payday-moment-day {
+  stroke-width: 1.8; /* as on the card */
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -235,7 +241,7 @@
     transform: scale(0.15);
   }
   5% {
-    opacity: 0.65;
+    opacity: var(--gilt-wave);
   }
   100% {
     opacity: 0;

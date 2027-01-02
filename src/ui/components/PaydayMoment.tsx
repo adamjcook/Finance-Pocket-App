@@ -119,6 +119,8 @@ export function PaydayMoment() {
       tile.animate([{}, { backgroundColor: look.backgroundColor, color: look.color }], timing),
       el.animate([{ backgroundColor: getComputedStyle(el).backgroundColor }, { backgroundColor: 'transparent' }], {
         ...timing,
+        // Once the words have gone, so they're never seen over Home.
+        delay: 130,
         duration: 360,
       }),
     ];

@@ -78,10 +78,29 @@ export function Splash({ ready, names }: Props) {
       return setGone(true);
     }
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // On payday the mark gives way, where it stands, to payday's own (PaydayMoment.tsx).
-    const target = document.querySelector('.payday-moment')
-      ? null
-      : document.querySelector<HTMLElement>('.app-logo, .welcome-logo');
+    // On payday the mark becomes payday's own instead (PaydayMoment.tsx): it
+    // moves to the calendar's place as it fades, and that fills in meanwhile.
+    // The screen underneath is the same colour, so the backdrop just goes.
+    const calendar = document.querySelector<HTMLElement>('.payday-moment-mark');
+    if (calendar) {
+      const from = logo.getBoundingClientRect();
+      const to = calendar.getBoundingClientRect();
+      const dy = reduce ? 0 : to.top + to.height / 2 - (from.top + from.height / 2);
+      el.classList.add('splash-handoff');
+      el.style.background = 'transparent';
+      el.style.pointerEvents = 'none';
+      setTimeout(markGone, 120);
+      const gone = () => setGone(true);
+      logo
+        .animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateY(${dy}px)` }], {
+          duration: 320,
+          easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+          fill: 'forwards',
+        })
+        .finished.then(gone, gone);
+      return;
+    }
+    const target = document.querySelector<HTMLElement>('.app-logo, .welcome-logo');
     const anims: Animation[] = [];
     el.classList.add('splash-handoff');
 
