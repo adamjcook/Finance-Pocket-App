@@ -83,15 +83,14 @@ function Goal({ account, name, current, currency, today }: { account: Account; n
   );
 }
 
-/** "£25 paid in a week plus tax relief (about £135 a month)", as the account was set up. */
+/** "About £135 a month paid in with tax relief". */
 function paidInText(account: Account, monthlyIn: number, currency: string): string {
   if (monthlyIn <= 0) return 'With nothing more paid in';
   const amount = account.paidInMinor;
-  if (amount == null) return `${formatMoneyWhole(monthlyIn, currency)} paid in each month`;
+  if (amount == null) return `${formatMoneyWhole(monthlyIn, currency)} a month paid in`;
   const weekly = account.paidInPer === 'week';
   const relief = account.kind === 'pension' && !!account.taxRelief;
-  const base = `${formatMoneyWhole(amount, currency)} paid in a ${weekly ? 'week' : 'month'}${relief ? ' plus tax relief' : ''}`;
-  return weekly || relief ? `${base} (about ${formatMoneyWhole(monthlyIn, currency)} a month)` : base;
+  return `${weekly || relief ? 'About ' : ''}${formatMoneyWhole(monthlyIn, currency)} a month paid in${relief ? ' with tax relief' : ''}`;
 }
 
 /**
@@ -138,7 +137,7 @@ function LookingAhead({
         <span class="num">About {formatMoneyWhole(roughly(final.value), currency)}</span> at {p.age}
       </p>
       <p class="ahead-sub">
-        In today’s money, on {formatDay(p.end)}. Could be{' '}
+        In today’s money. Could be{' '}
         <span class="num">
           {formatMoneyCompact(final.low, currency)} to {formatMoneyCompact(final.high, currency)}
         </span>
@@ -224,11 +223,8 @@ interface CardProps {
   window: string;
 }
 
-/** What to know about the card's figures, at its foot rather than in its title, which is also its name when reordering. */
-function CardNote({ accounts, today }: { accounts: Account[]; today: string }) {
-  const predicted = accounts.some((a) => projectAccount(a, 0, today));
-  return <p class="held-rows-note">Not in net worth.{predicted && ' Predictions are in today’s money.'}</p>;
-}
+/** At the card's foot rather than in its title, which is also its name when reordering. */
+const cardNote = <p class="held-rows-note">Not in net worth.</p>;
 
 /** Home's pension pot card: the total, and the pensions that make it up. */
 export function PotCard({ pots, ...row }: CardProps & { pots: PotAccount[] }) {
@@ -247,7 +243,7 @@ export function PotCard({ pots, ...row }: CardProps & { pots: PotAccount[] }) {
           <HeldRow key={p.account.id} {...row} account={p.account} part />
         ))}
       </div>
-      <CardNote accounts={pots.map((p) => p.account)} today={today} />
+      {cardNote}
     </div>
   );
 }
@@ -271,7 +267,7 @@ export function HeldRows({ accounts, ...row }: CardProps & { accounts: Account[]
       {accounts.map((a) => (
         <HeldRow key={a.id} {...row} account={a} named={mixed} />
       ))}
-      <CardNote accounts={accounts} today={row.today} />
+      {cardNote}
     </div>
   );
 }
@@ -307,8 +303,8 @@ function HeldAccountPage({
         name={name}
       >
         {a.kind === 'junior_isa'
-          ? 'Kept out of net worth, as it’s your child’s money.'
-          : 'Kept out of net worth, as it can’t be used until you retire.'}
+          ? 'Not in net worth, as it’s your child’s money.'
+          : 'Not in net worth, as you can’t use it until you retire.'}
       </HeldHeader>
       <section class="dash-section" aria-label={name}>
         <div class="dash-body held-body">

@@ -128,6 +128,14 @@
   text-wrap: pretty;
 }
 
+.news-action {
+  display: inline-block;
+  padding-block: 13px; /* a 48px target without making the line taller */
+  margin-block: -13px;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
 .home-card.news .btn-icon {
   min-height: 32px;
   width: 32px;

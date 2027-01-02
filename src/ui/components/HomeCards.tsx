@@ -303,7 +303,7 @@ export function PaydayCard({
       </div>
       <p class="home-card-text">
         {lastUpdate
-          ? `Last updated ${formatDay(lastUpdate)}${since !== null && since > 0 ? `, ${since} day${since === 1 ? '' : 's'} ago` : ''}. A minute now shows how you both did.`
+          ? `Last updated ${formatDay(lastUpdate)}${since !== null && since > 0 ? `, ${since} day${since === 1 ? '' : 's'} ago` : ''}.`
           : 'No balances typed in yet. A minute now starts the picture.'}
       </p>
       <button class="btn-primary btn-big" onClick={() => navigate('/update')}>
@@ -349,7 +349,17 @@ export function NewsLine({
   if (!news) return null;
   return (
     <section class="home-card news" aria-live="polite">
-      <p>{news.text}</p>
+      <p>
+        {news.text}
+        {news.action && (
+          <>
+            {' '}
+            <a class="news-action" href={news.action.href}>
+              {news.action.label}
+            </a>
+          </>
+        )}
+      </p>
       <button
         class="btn-icon btn-quiet"
         aria-label="Dismiss"

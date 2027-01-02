@@ -51,7 +51,7 @@ export function Setup() {
         {back}
         <header class="page-header" style="display:block;padding-top:6px">
           <h1>Set up {APP_NAME}</h1>
-          <p class="lede">Just the basics — you can change any of this later in Settings.</p>
+          <p class="lede">You can change these later in Settings.</p>
         </header>
         <div class="card">
           <label class="field">
@@ -59,7 +59,7 @@ export function Setup() {
             <input value={nameA} onInput={(e) => setNameA((e.target as HTMLInputElement).value)} placeholder="e.g. Adam" />
           </label>
           <label class="field">
-            <span>Your partner's name</span>
+            <span>Your partner’s name</span>
             <input value={nameB} onInput={(e) => setNameB((e.target as HTMLInputElement).value)} placeholder="e.g. Sam" />
           </label>
           <label class="field">
@@ -109,8 +109,7 @@ export function Setup() {
         <img src={logo} class="welcome-logo" alt="" />
         <h1>{APP_NAME}</h1>
         <p class="lede">
-          Your shared money, side by side. Everything stays on your two phones — no accounts, no
-          cloud.
+          Your shared money, side by side. Everything stays on your two phones.
         </p>
         <p class="quote">{starterQuote(toDay(todayISO()))}</p>
       </div>
@@ -119,7 +118,7 @@ export function Setup() {
           Set up on this phone first
         </button>
         <button class="btn-big" onClick={() => setMode('join')}>
-          Join your partner's setup
+          Join your partner’s setup
         </button>
         {import.meta.env.VITE_DEV_BUILD === '1' && (
           <button class="btn-big btn-quiet" onClick={() => void loadMockData().then(() => navigate('/'))}>
@@ -128,8 +127,7 @@ export function Setup() {
         )}
       </div>
       <p class="welcome-note">
-        Set up on <strong>one</strong> phone only — the other joins by scanning, so names and
-        owners match on both.
+        Set up on <strong>one</strong> phone only. The other joins by scanning.
       </p>
     </div>
   );

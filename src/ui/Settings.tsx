@@ -20,11 +20,11 @@ import { currencySymbol, formatMoney } from '../logic/money';
 import { MoneyInput } from './components/MoneyInput';
 import { AgeWheel } from './components/AgeWheel';
 import { DateInput } from './components/DateInput';
-import { DEFAULT_PENSION_AGE, JUNIOR_ISA_AGE } from '../logic/projection';
+import { DEFAULT_PENSION_AGE } from '../logic/projection';
 import { Icon } from './components/Icon';
 import { APP_NAME } from '../appName';
 import { paydayRules } from '../logic/payday';
-import { describePaydayRule, type PaydayRule } from '../../worker/src/payday';
+import { type PaydayRule } from '../../worker/src/payday';
 
 export function Settings() {
   const app = useApp();
@@ -50,7 +50,7 @@ export function Settings() {
       try {
         parsed = JSON.parse(await file.text());
       } catch {
-        throw new Error(`This file isn't a ${APP_NAME} backup.`);
+        throw new Error(`This file isn’t a ${APP_NAME} backup.`);
       }
       // Not a sync with the partner, so it leaves the Sync screen's check code alone.
       const summary = await mergePayload(asSyncPayload(parsed));
@@ -58,7 +58,7 @@ export function Settings() {
         `Imported ${plural(summary.newSnapshots, 'balance update')} and ${plural(summary.accountsChanged, 'account change')}.`,
       );
     } catch (err) {
-      setImportMsg(`That file couldn't be imported. ${err instanceof Error ? err.message : String(err)}`);
+      setImportMsg(`That file couldn’t be imported. ${err instanceof Error ? err.message : String(err)}`);
     }
   };
 
@@ -113,7 +113,6 @@ export function Settings() {
 
   const nameOf = (who: 'A' | 'B') => (who === 'A' ? state.settings.partnerAName : state.settings.partnerBName);
   const partner = partnerName(state.settings, device.me);
-  const theirPhone = partner ? `${partner}’s phone` : 'your partner’s phone';
 
   // Each partner's payday. Shared, so both phones agree on the payday window.
   const rules = paydayRules(state.settings);
@@ -127,7 +126,7 @@ export function Settings() {
       <div class="list-row payday-setting" key={who}>
         <div>
           <div class="row-title">{label}</div>
-          <div class="row-sub" style="white-space:normal">{describePaydayRule(rule)}</div>
+          {(rule.kind === 'date' || rule.kind === 'last-friday') && <div class="row-sub">Or the working day before</div>}
         </div>
         <div class="payday-controls">
           <select
@@ -135,7 +134,7 @@ export function Settings() {
             value={rule.kind}
             onChange={(e) => pick((e.target as HTMLSelectElement).value as PaydayRule['kind'])}
           >
-            <option value="before-last-working-day">Day before the last working day</option>
+            <option value="before-last-working-day">Second-to-last working day</option>
             <option value="last-working-day">Last working day</option>
             <option value="date">A date each month</option>
             <option value="last-friday">Last Friday</option>
@@ -238,7 +237,7 @@ export function Settings() {
           </div>
         </div>
         <p class="group-footer">
-          System follows your phone's light or dark setting. Just for this phone: it doesn't change {theirPhone}.
+          Just for this phone.
         </p>
       </section>
 
@@ -249,7 +248,7 @@ export function Settings() {
               "You" and "Your partner" and be right on both phones. */}
           <div class="list-row whose-phone">
             <span class="setting-label" id="whose-label">
-              {device.me ? 'This phone is' : 'Which of you is this phone?'}
+              {device.me ? 'This phone is' : 'Whose phone is this?'}
             </span>
             <div class="segmented" role="group" aria-labelledby="whose-label">
               {(['A', 'B'] as const).map((who) => (
@@ -290,9 +289,7 @@ export function Settings() {
           </label>
         </div>
         <p class="group-footer">
-          {device.me
-            ? `The names are shared: change one here and it changes on ${theirPhone} too. Each phone shows its own owner as “You”.`
-            : 'The names are shared: change one here and it changes on your partner’s phone too.'}
+          Changing a name changes it on both phones.
         </p>
       </section>
 
@@ -302,8 +299,7 @@ export function Settings() {
           {people.map((who, i) => device.me && i === 0 ? personRows(who, 'You', 'Your') : personRows(who, nameOf(who), `${nameOf(who)}’s`))}
         </div>
         <p class="group-footer">
-          Set these once and they’re used for the predictions on all your pensions. A child’s date of birth goes on their
-          Junior ISA instead, as that runs to age {JUNIOR_ISA_AGE}. Shared with {theirPhone}.
+          Used for all your pensions, on both phones. A child’s date of birth goes on their Junior ISA.
         </p>
       </section>
 
@@ -315,9 +311,8 @@ export function Settings() {
           )}
         </div>
         <p class="group-footer">
-          Payday runs from the first of your paydays to the 2nd of the next month (or the next working day), so the bills that go out on the 1st and 2nd are included. Every balance either
-          of you saves in that time goes into one payday summary on Home. Each phone’s reminder comes on its own
-          person’s payday.
+          Payday runs from the first of your paydays to the 2nd, or the next working day, so bills on the 1st and 2nd
+          count.
         </p>
       </section>
 
@@ -339,8 +334,7 @@ export function Settings() {
           </label>
         </div>
         <p class="group-footer">
-          "Paid off" is measured against your highest recorded combined card debt. Set a figure
-          here to measure from a specific point instead, like what you owed when you started.
+          Measured from your highest card debt so far, unless you set what you owed when you started.
         </p>
       </section>
 
@@ -385,7 +379,7 @@ export function Settings() {
             <div class="list-row row-sub">No entries recorded for this account.</div>
           )}
         </div>
-        <p class="group-footer">Undoing an entry hides it everywhere, on both phones, without losing anything.</p>
+        <p class="group-footer">Removes it on both phones, once they sync.</p>
       </section>
 
       <section class="group">
@@ -398,7 +392,10 @@ export function Settings() {
           </button>
           <label class="list-row tappable btn-row">
             <Icon name="upload" />
-            <span class="grow">Import / restore backup</span>
+            <span class="grow">
+              Restore from a backup
+              <span class="row-sub" style="display:block">Adds to what’s here</span>
+            </span>
             <Icon name="chevron" size={18} class="row-chevron" />
             <input
               type="file"
@@ -413,10 +410,8 @@ export function Settings() {
         </div>
         <p class="group-footer">
           {importMsg ??
-            `Your data lives only on your two phones. Every few months, save a backup file somewhere safe, like Google Drive or your password manager. ${
-              device.lastBackupAt
-                ? `This phone last saved one on ${formatDay(device.lastBackupAt.slice(0, 10))}.`
-                : 'This phone hasn’t saved one yet.'
+            `Save one every few months, somewhere safe like Google Drive.${
+              device.lastBackupAt ? ` Last saved ${formatDay(device.lastBackupAt.slice(0, 10))}.` : ''
             }`}
         </p>
       </section>
@@ -505,11 +500,11 @@ export function Settings() {
         </div>
         <p class={`group-footer ${t212Status?.error ? 'owed' : ''}`} role="status">
           {!linkReady(state.settings.t212)
-            ? 'Records your Trading 212 account total at 9pm every day, so the chart shows each day’s change. Needs your own small Cloudflare Worker: the setup steps are under “Trading 212 link” in the app’s README on GitHub.'
+            ? 'Records your Trading 212 total at 9pm every day. Needs your own Cloudflare Worker: see “Trading 212 link” in the README on GitHub.'
             : t212Status?.error
               ? t212Status.error
               : t212Status?.latest
-                ? `Last reading ${formatDay(t212Status.latest.day)}, ${new Date(t212Status.latest.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}: ${formatMoney(t212Status.latest.totalMinor, currency)}${t212Status.latest.final ? '' : ' (provisional — the 9pm reading replaces it)'}.`
+                ? `Last reading ${formatDay(t212Status.latest.day)}, ${new Date(t212Status.latest.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}: ${formatMoney(t212Status.latest.totalMinor, currency)}${t212Status.latest.final ? '' : ' (provisional until 9pm)'}.`
                 : 'Linked. The first reading arrives at 9pm, or tap “Read now”.'}
         </p>
         </section>
@@ -537,8 +532,8 @@ export function Settings() {
           </div>
           {push?.enabled && (
             <>
-              {reminderRow('monthly', 'Update your balances', device.me ? 'On your payday, once the pay is in (set under Paydays)' : 'On payday, once the pay is in — choose whose phone this is under You two')}
-              {reminderRow('promo', '0% deals ending', '30, 7 and 1 days before — set the date on each card')}
+              {reminderRow('monthly', 'Update your balances', device.me ? 'On your payday, once the pay is in' : 'On payday. First say whose phone this is, under You two')}
+              {reminderRow('promo', '0% deals ending', '30, 7 and 1 days before, and on the day')}
               {reminderRow('partner', partner ? `${partner}’s updates` : 'Partner updates', `When ${partner ?? 'your partner'} saves a payday update (with automatic sync on)`)}
               {linkReady(state.settings.t212) &&
                 reminderRow('drop', 'Trading 212 drops', 'When the linked account is down 5% or more on the week')}
@@ -546,7 +541,7 @@ export function Settings() {
                 <button
                   class="btn-sm grow"
                   disabled={pushBusy}
-                  onClick={() => void runPush(sendTestReminder, 'Test sent — it should appear in a few seconds.')}
+                  onClick={() => void runPush(sendTestReminder, 'Test sent. It should appear in a few seconds.')}
                 >
                   Send a test notification
                 </button>
@@ -557,10 +552,10 @@ export function Settings() {
         <p class={`group-footer ${pushMsg?.error ? 'owed' : ''}`} role="status">
           {pushMsg?.text ??
             (!pushSupported()
-              ? `This browser can't show notifications. Install ${APP_NAME} to your home screen in Chrome to use reminders.`
+              ? `This browser can’t show notifications. Install ${APP_NAME} to your home screen in Chrome to use reminders.`
               : !workerReady(state.settings.t212)
-                ? 'Reminders are sent by the same Worker as the Trading 212 link — add its address and token above first.'
-                : `Each phone chooses its own reminders. They come from your Worker, so they arrive even when ${APP_NAME} is closed.`)}
+                ? 'Add the Worker address and token above first.'
+                : `Just for this phone. They arrive even when ${APP_NAME} is closed.`)}
         </p>
         </section>
 
@@ -571,10 +566,9 @@ export function Settings() {
         <Icon name="shield" size={16} />
         {workerReady(state.settings.t212)
           ? device.relay?.key && device.relay.enabled !== false
-            ? 'Your data lives on your two phones. Off them go only your backup files, an encrypted copy your own Worker can’t read (automatic sync), and what it needs for Trading 212 and reminders'
-            : 'Your data stays on your two phones. Only Sync, your backup files and your own Worker (Trading 212 and reminders) take anything off them'
-          : 'Your data never leaves your two phones except through Sync and the backup files you save'}{' '}
-        · device {device.deviceId.slice(0, 8)}
+            ? 'Only three things leave your two phones: backup files, an encrypted sync copy your Worker can’t read, and what it needs for Trading 212 and reminders'
+            : 'Only three things leave your two phones: Sync, backup files, and what your Worker needs for Trading 212 and reminders'
+          : 'Nothing leaves your two phones except through Sync and your backup files'}
       </p>
     </div>
   );

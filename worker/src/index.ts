@@ -108,10 +108,10 @@ function num(value: unknown, field: string): number {
 }
 
 const ERRORS: Record<number, string> = {
-  401: 'Trading 212 rejected the API key — check T212_API_KEY and T212_API_SECRET.',
+  401: 'Trading 212 rejected the API key. Check T212_API_KEY and T212_API_SECRET.',
   403: 'The Trading 212 API key is missing the "account" permission.',
   408: 'Trading 212 timed out.',
-  429: 'Trading 212 rate limit hit — try again in a few seconds.',
+  429: 'Trading 212 rate limit hit. Try again in a few seconds.',
 };
 
 /** Read the account summary and turn it into a Reading (does not store it). */
@@ -296,7 +296,7 @@ export async function handleRequest(
     // Trading 212 allows one summary request per 5 seconds per account.
     const last = await getStatus(env);
     if (last && now().getTime() - Date.parse(last.at) < 6000) {
-      return json({ error: 'Just took a reading — try again in a few seconds.' }, 429);
+      return json({ error: 'Just took a reading. Try again in a few seconds.' }, 429);
     }
     try {
       return json({ reading: await takeReading(env, now(), fetchImpl) });
@@ -362,7 +362,7 @@ export async function handleRequest(
       if (result === 'gone') await deleteRegistration(env.DAYS, reg.subscription.endpoint);
       return result === 'sent'
         ? json({ ok: true })
-        : json({ error: result === 'gone' ? 'The phone’s subscription has expired — turn reminders off and on again.' : 'The push service refused the message.' }, 502);
+        : json({ error: result === 'gone' ? 'The phone’s subscription has expired. Turn reminders off and on again.' : 'The push service refused the message.' }, 502);
     }
   }
 

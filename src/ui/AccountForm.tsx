@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useApp, mutate, getStore } from '../model/store';
-import { partnerName } from './names';
 import { addAccount, aliasForAccount, personFor, photoFor, setPerson, setPhoto, updateAccount, updateAlias } from '../model/repo';
 import type { AccountKind, Owner, SyncedState } from '../model/types';
 import { ACCOUNT_KIND_LABELS, HELD_ONLY_KINDS, OWED_KINDS, POT_KINDS } from '../model/types';
@@ -80,7 +79,6 @@ export function AccountForm({ id, from = null, focusPrediction = false }: Props)
     );
   }
   const { state } = app;
-  const partner = partnerName(state.settings, app.device.me);
 
   const isHeld = HELD_ONLY_KINDS.includes(kind);
   // A partner's pension takes its date of birth and age from them, set once
@@ -208,17 +206,18 @@ export function AccountForm({ id, from = null, focusPrediction = false }: Props)
           />
           {alias && (
             <p class="field-hint">
-              Stays the same when you move banks
-              {alias.history.length > 1 ? `; it’s been at ${alias.history.length} so far, all in one chart.` : '.'}
+              Stays the same when you move banks.
             </p>
           )}
         </label>
         <label class="field">
-          <span>Bank or provider</span>
+          <span>
+            Bank or provider <span class="field-tag">Optional</span>
+          </span>
           <input
             value={institution}
             onInput={(e) => setInstitution((e.target as HTMLInputElement).value)}
-            placeholder="Optional — e.g. Barclays"
+            placeholder="e.g. Barclays"
           />
         </label>
         <label class="field">
@@ -233,8 +232,8 @@ export function AccountForm({ id, from = null, focusPrediction = false }: Props)
           {(kind === 'pension' || kind === 'junior_isa') && (
             <p class="field-hint">
               {kind === 'pension'
-                ? 'Gets its own card on Home. Not counted in net worth, as you can’t use it until you retire.'
-                : 'Gets its own card on Home, named after this account. Not counted in net worth: it’s their money.'}
+                ? 'Not in net worth, as you can’t use it until you retire.'
+                : 'Not in net worth, as it’s your child’s money.'}
             </p>
           )}
         </label>
@@ -257,7 +256,9 @@ export function AccountForm({ id, from = null, focusPrediction = false }: Props)
         </div>
         {POT_KINDS.includes(kind) && (
           <div class="field">
-            <span class="field-label">Goal for this pot</span>
+            <span class="field-label">
+              Goal <span class="field-tag">Optional</span>
+            </span>
             <div class="goal-inputs">
               <MoneyInput
                 initial={goalMinor}
@@ -269,33 +270,39 @@ export function AccountForm({ id, from = null, focusPrediction = false }: Props)
               />
               <DateInput label="Reach the goal by" value={goalDate} disabled={goalMinor === null} onChange={setGoalDate} />
             </div>
-            <p class="field-hint">Optional. Add a date and Home works out the monthly amount.</p>
+            <p class="field-hint">Add a date to see the monthly amount.</p>
           </div>
         )}
         {OWED_KINDS.includes(kind) && (
           <label class="field">
-            <span>Pay off by</span>
+            <span>
+              Pay off by <span class="field-tag">Optional</span>
+            </span>
             <DateInput label="Pay off by" value={goalDate} onChange={setGoalDate} />
-            <p class="field-hint">Optional. Home shows the monthly amount it takes, in this account's card.</p>
+            <p class="field-hint">Home shows the monthly amount it takes.</p>
           </label>
         )}
         {kind === 'credit_card' && (
           <label class="field">
-            <span>0% deal ends</span>
+            <span>
+              0% deal ends <span class="field-tag">Optional</span>
+            </span>
             <DateInput label="0% deal ends" value={promoEndsOn} onChange={setPromoEndsOn} />
-            <p class="field-hint">Optional. You can get a reminder 30, 7 and 1 days before.</p>
+            <p class="field-hint">Home reminds you as it gets close.</p>
           </label>
         )}
         {!existing && (
           <label class="field">
-            <span>{OWED_KINDS.includes(kind) ? 'Amount owed today' : 'Balance today'}</span>
+            <span>
+              {OWED_KINDS.includes(kind) ? 'Amount owed today' : 'Balance today'} <span class="field-tag">Optional</span>
+            </span>
             <MoneyInput
               initial={null}
               symbol={currencySymbol(state.settings.currency)}
               onChange={setOpening}
               wide
             />
-            <p class="field-hint">Optional — you can add it later from Update.</p>
+            <p class="field-hint">Or add it later from Update.</p>
           </label>
         )}
       </div>
@@ -307,11 +314,7 @@ export function AccountForm({ id, from = null, focusPrediction = false }: Props)
           <div class="card">
             <p class="form-intro">
               Predicts where this could get to
-              {kind === 'pension' ? ' by retirement' : ` by their ${JUNIOR_ISA_AGE}th birthday, when it becomes theirs`}
-              , on the Held apart page.{' '}
-              {person?.birthDate
-                ? 'Everything below is optional.'
-                : 'Only the date of birth is needed; the rest start from sensible defaults.'}
+              {kind === 'pension' ? ' by retirement.' : ` by their ${JUNIOR_ISA_AGE}th birthday, when it becomes theirs.`}
             </p>
             {person?.birthDate ? (
               <div class="field">
@@ -319,7 +322,7 @@ export function AccountForm({ id, from = null, focusPrediction = false }: Props)
                 <p class="person-line num">
                   Born {formatDay(person.birthDate)}, retiring at {person.retireAge ?? DEFAULT_PENSION_AGE}
                 </p>
-                <p class="field-hint">The same for all of {personName}’s pensions. Change them in Settings, under Predictions.</p>
+                <p class="field-hint">For all of {personName}’s pensions. Change in Settings{"\u00a0"}›{"\u00a0"}Predictions.</p>
               </div>
             ) : (
               <label class="field">
@@ -349,7 +352,6 @@ export function AccountForm({ id, from = null, focusPrediction = false }: Props)
                   value={forecastAge}
                   onInput={(e) => setForecastAge((e.target as HTMLInputElement).value)}
                 />
-                <p class="field-hint">{DEFAULT_PENSION_AGE} unless you change it.</p>
               </label>
             )}
             <div class="field">
@@ -373,12 +375,7 @@ export function AccountForm({ id, from = null, focusPrediction = false }: Props)
                   ))}
                 </div>
               </div>
-              <p class="field-hint">
-                {kind === 'pension'
-                  ? 'What you pay in, plus anything your employer adds. '
-                  : 'There’s no tax relief on a Junior ISA (its growth is tax-free instead). '}
-                Leave empty if nothing more goes in.
-              </p>
+              {kind === 'pension' && <p class="field-hint">Include anything your employer adds.</p>}
             </div>
             {kind === 'pension' && (
               <div class="field switch-field">
@@ -387,8 +384,8 @@ export function AccountForm({ id, from = null, focusPrediction = false }: Props)
                     Tax relief added on top
                   </span>
                   <p class="field-hint">
-                    Most SIPPs and personal pensions add 25%: pay £80 and £100 goes in. Leave off if the amount above
-                    already includes it, or for a workplace pension taken from your pay before tax.
+                    Most SIPPs and personal pensions add 25%: pay £80 and £100 goes in. Leave off if it’s already
+                    included, or for a workplace pension taken from your pay before tax.
                   </p>
                 </div>
                 <button
@@ -428,8 +425,8 @@ export function AccountForm({ id, from = null, focusPrediction = false }: Props)
                 onInput={(e) => setGrowth((e.target as HTMLInputElement).value)}
               />
               <p class="field-hint">
-                Before inflation. {DEFAULT_GROWTH_PCT}% is the middle of what providers use; the prediction takes
-                off {INFLATION_PCT}% a year for inflation, so it’s in today’s money.
+                Before inflation (the prediction takes off {INFLATION_PCT}% a year). {DEFAULT_GROWTH_PCT}% is the middle
+                of what providers use.
               </p>
             </label>
           </div>
@@ -451,7 +448,7 @@ export function AccountForm({ id, from = null, focusPrediction = false }: Props)
               <Icon name="move" />
               <span class="grow">
                 Move to a new bank
-                <span class="row-sub">For a balance transfer or a new provider. Keeps its name, goal and chart.</span>
+                <span class="row-sub">Keeps its name, goal and chart.</span>
               </span>
               <Icon name="chevron" size={18} class="row-chevron" />
             </a>
@@ -469,8 +466,8 @@ export function AccountForm({ id, from = null, focusPrediction = false }: Props)
           </button>
           <p class="group-footer">
             {existing.archived
-              ? 'This account is archived. Its history still counts up to the point it was archived.'
-              : `Closed it for good? Archiving hides it; its history still counts up to today, and it stays synced to ${partner ? `${partner}’s` : 'your partner’s'} phone. Moving to a new bank instead? Use the option above.`}
+              ? 'Archived. Its history still counts up to then.'
+              : 'For accounts you’ve closed. It leaves your totals but keeps its history, and you can restore it.'}
           </p>
         </section>
       )}

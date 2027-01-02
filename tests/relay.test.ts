@@ -46,7 +46,7 @@ describe('automatic sync encryption', () => {
 
   it('refuses the wrong key with a plain explanation', async () => {
     const sealed = await encryptPayload(newRelayKey(), sample());
-    await expect(decryptPayload(newRelayKey(), sealed.iv, sealed.data)).rejects.toThrow(/different sync key/);
+    await expect(decryptPayload(newRelayKey(), sealed.iv, sealed.data)).rejects.toThrow(/no longer linked/);
   });
 
   it('derives a channel that identifies the pair without revealing the key', async () => {

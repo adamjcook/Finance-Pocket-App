@@ -101,8 +101,7 @@ export function SwitchBank({ id }: { id: string }) {
       <header class="page-header" style="display:block;padding-top:6px">
         <h1>Move to a new bank</h1>
         <p class="lede">
-          {old.kind === 'credit_card' ? 'For a balance transfer. ' : owed ? 'For a loan moved elsewhere. ' : 'For a new provider. '}
-          It keeps its name and its chart carries straight on. {oldBank || 'The old account'} is archived, with its history kept.
+          It keeps its name and chart. {oldBank || 'The old account'} is archived, with its history kept.
         </p>
       </header>
 
@@ -175,9 +174,11 @@ export function SwitchBank({ id }: { id: string }) {
             </label>
             {old.kind === 'credit_card' && (
               <label class="field">
-                <span>New 0% deal ends</span>
+                <span>
+                  New 0% deal ends <span class="field-tag">Optional</span>
+                </span>
                 <DateInput label="New 0% deal ends" value={promoEndsOn} onChange={setPromoEndsOn} />
-                <p class="field-hint">Optional. You can get a reminder 30, 7 and 1 days before.</p>
+                <p class="field-hint">Home reminds you as it gets close.</p>
               </label>
             )}
           </>

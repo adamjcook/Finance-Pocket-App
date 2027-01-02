@@ -78,7 +78,7 @@ describe('codec', () => {
     collector.add(parts.join(':'));
     for (const f of frames.slice(2)) collector.add(f);
     expect(collector.isComplete()).toBe(true);
-    await expect(collector.result()).rejects.toThrow(/integrity/);
+    await expect(collector.result()).rejects.toThrow(/didn’t come through/);
   });
 
   it('restarts on a new transmission id (stale frames dropped)', async () => {
@@ -117,10 +117,10 @@ describe('asSyncPayload', () => {
   });
 
   it('rejects non-objects, other versions, and incomplete data with readable messages', () => {
-    expect(() => asSyncPayload(null)).toThrow(/isn't MC Bank data/);
+    expect(() => asSyncPayload(null)).toThrow(/isn’t MC Bank data/);
     expect(() => asSyncPayload({ ...buildPayload(state(), 'd'), v: 2 })).toThrow(/version/);
     const { snapshots: _dropped, ...noSnapshots } = buildPayload(state(), 'd');
-    expect(() => asSyncPayload(noSnapshots)).toThrow(/isn't complete MC Bank data/);
-    expect(() => asSyncPayload({ ...buildPayload(state(), 'd'), settings: {} })).toThrow(/isn't complete/);
+    expect(() => asSyncPayload(noSnapshots)).toThrow(/isn’t complete MC Bank data/);
+    expect(() => asSyncPayload({ ...buildPayload(state(), 'd'), settings: {} })).toThrow(/isn’t complete/);
   });
 });

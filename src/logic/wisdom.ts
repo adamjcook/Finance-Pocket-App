@@ -14,10 +14,10 @@ function pickForSeed(seed: string, list: string[]): string {
 const STARTER_QUOTES = [
   'Every shared goal starts with one honest number.',
   'The hardest part of a plan is starting it. You’re already here.',
-  'Two people, one picture of the truth — that’s the whole point.',
+  'Two people, one picture of the truth: that’s the whole point.',
   'You don’t need it perfect on day one. You need it started.',
   'The best financial plan is the one you actually keep updating.',
-  'Clarity first, discipline second — you’re doing this in the right order.',
+  'Clarity first, discipline second. You’re doing this in the right order.',
   'A few minutes now saves a hundred arguments later.',
 ];
 

@@ -13,7 +13,7 @@ export function UpdateToast() {
     <div class="toast" role="status">
       <span style="flex:1">A new version is ready.</span>
       <button class="btn-primary" onClick={() => void updateServiceWorker(true)}>
-        Update
+        Refresh
       </button>
       <button class="btn-quiet" onClick={() => (setNeedRefresh as (v: boolean) => void)(false)}>Later</button>
     </div>

@@ -185,7 +185,7 @@ export function Accounts({ updating = false }: { updating?: boolean }) {
       </header>
       {updating && (
         <p class="lede" style="margin:-8px 0 18px">
-          Type the new figures for anything that's changed — leave the rest alone.
+          Type in what’s changed and skip the rest.
         </p>
       )}
 
@@ -195,7 +195,7 @@ export function Accounts({ updating = false }: { updating?: boolean }) {
             <Icon name="accounts" size={26} />
           </div>
           <h3>No accounts yet</h3>
-          <p class="small">Add your cards, loans and savings — then keep their balances up to date together.</p>
+          <p class="small">Add your cards, loans and savings, then keep their balances up to date together.</p>
           <button class="btn-primary" style="margin-top:18px" onClick={() => navigate('/accounts/new')}>
             Add your first account
           </button>
@@ -235,11 +235,14 @@ export function Accounts({ updating = false }: { updating?: boolean }) {
                           {formatMoney(draft!, currency)}? It was {formatMoney(current!, currency)}
                         </div>
                       ) : (
+                        // The field already holds the balance, so the old one only shows once it's changed.
                         <div class="row-sub num">
-                          {t212Id === a.id && 'Auto daily · '}
-                          {current !== null
-                            ? `Was ${formatMoney(current, currency)}`
-                            : ACCOUNT_KIND_LABELS[a.kind]}
+                          {[
+                            t212Id === a.id && 'Auto daily',
+                            current === null ? ACCOUNT_KIND_LABELS[a.kind] : isChanged && `Was ${formatMoney(current, currency)}`,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
                         </div>
                       )}
                     </div>
@@ -359,9 +362,6 @@ export function Accounts({ updating = false }: { updating?: boolean }) {
                   <Icon name="link" />
                   <span class="grow">
                     Bank switches
-                    <span class="row-sub" style="display:block">
-                      Where each account has moved, with its whole chart
-                    </span>
                   </span>
                   <Icon name="chevron" size={18} class="row-chevron" />
                 </a>

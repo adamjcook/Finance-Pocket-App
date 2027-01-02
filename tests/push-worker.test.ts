@@ -191,10 +191,10 @@ describe('daily reminders', () => {
   it('warns 30, 7 and 1 days before a 0% deal ends, and on the day', () => {
     const promos = [{ name: 'M&S Card', endsOn: '2027-03-01' }];
     const on = (day: string) => promoMessages(promos, day).map((m) => m.title);
-    expect(on('2027-01-30')).toEqual(['0% deal ends in 30 days']);
-    expect(on('2027-02-22')).toEqual(['0% deal ends in a week']);
-    expect(on('2027-02-28')).toEqual(['0% deal ends tomorrow']);
-    expect(on('2027-03-01')).toEqual(['0% deal ends today']);
+    expect(on('2027-01-30')).toEqual(['M&S Card’s 0% deal ends in 30 days']);
+    expect(on('2027-02-22')).toEqual(['M&S Card’s 0% deal ends in a week']);
+    expect(on('2027-02-28')).toEqual(['M&S Card’s 0% deal ends tomorrow']);
+    expect(on('2027-03-01')).toEqual(['M&S Card’s 0% deal ends today']);
     expect(on('2027-02-20')).toEqual([]);
   });
 

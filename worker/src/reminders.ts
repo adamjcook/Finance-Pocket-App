@@ -157,8 +157,8 @@ function money(minor: number, currency: string): string {
 
 export function monthlyMessage(): PushMessage {
   return {
-    title: 'Payday — time to update your balances',
-    body: "Your pay should be in. Add your balances to this month's payday summary — it takes a couple of minutes.",
+    title: 'It’s payday!',
+    body: 'Pop in your balances and see how you two did.',
     tag: 'monthly',
     url: '#/update',
   };
@@ -171,8 +171,8 @@ export function promoMessages(promos: Promo[], today: string): PushMessage[] {
     if (!PROMO_WARN_DAYS.includes(left)) continue;
     const when = left === 0 ? 'today' : left === 1 ? 'tomorrow' : left === 7 ? 'in a week' : `in ${left} days`;
     out.push({
-      title: `0% deal ends ${when}`,
-      body: `${p.name}: the 0% rate ends ${left === 0 ? 'today' : `on ${niceDate(p.endsOn)}`}. Worth a plan for the balance — a transfer or paying it down.`,
+      title: `${p.name}’s 0% deal ends ${when}`,
+      body: `${left === 0 ? '' : `That’s ${niceDate(p.endsOn)}. `}Worth a plan for what’s left on it.`,
       tag: `promo:${p.name}:${p.endsOn}`,
       url: '#/accounts',
     });
@@ -242,7 +242,7 @@ export async function dropCheck(env: Env, now: Date, fetchImpl: typeof fetch = f
         ? [
             {
               title: `${r.t212Name ?? 'Your Trading 212 account'} is down ${pct}% this week`,
-              body: `${money(week.from.totalMinor, week.to.currency)} on ${niceDate(week.from.day)} → ${money(week.to.totalMinor, week.to.currency)} today. Markets move — just a heads-up.`,
+              body: `${money(week.from.totalMinor, week.to.currency)} on ${niceDate(week.from.day)} → ${money(week.to.totalMinor, week.to.currency)} today. Markets move, so this is just a heads-up.`,
               tag: 'drop',
               url: '#/',
             },

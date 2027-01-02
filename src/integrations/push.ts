@@ -77,7 +77,7 @@ export async function enableReminders(): Promise<void> {
   const l = link();
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') {
-    throw new Error(`Notifications are blocked for ${APP_NAME} — allow them in Chrome's site settings, then try again.`);
+    throw new Error(`Notifications are blocked for ${APP_NAME}. Allow them in Chrome’s site settings, then try again.`);
   }
   const { publicKey } = await call<{ publicKey: string }>(l, '/push/key');
   const key = fromB64url(publicKey);
@@ -112,13 +112,13 @@ export async function setReminderPref(key: keyof ReminderPrefs, value: boolean):
     return;
   }
   const sub = await currentSubscription();
-  if (!sub) throw new Error('This phone is no longer subscribed — turn reminders off and on again.');
+  if (!sub) throw new Error('This phone is no longer subscribed. Turn reminders off and on again.');
   await register(sub, prefs);
 }
 
 export async function sendTestReminder(): Promise<void> {
   const sub = await currentSubscription();
-  if (!sub) throw new Error('This phone is no longer subscribed — turn reminders off and on again.');
+  if (!sub) throw new Error('This phone is no longer subscribed. Turn reminders off and on again.');
   await call(link(), '/push/test', { method: 'POST', body: JSON.stringify({ endpoint: sub.endpoint }) });
 }
 

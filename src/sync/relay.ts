@@ -61,7 +61,7 @@ export async function decryptPayload(key: string, iv: string, data: string): Pro
       fromBase64url(data) as BufferSource,
     );
   } catch {
-    throw new Error("Your partner's phone uses a different sync key. Sync once by QR code to link them again.");
+    throw new Error('The two phones are no longer linked. Sync once by QR code to link them again.');
   }
   return asSyncPayload(JSON.parse(new TextDecoder().decode(await inflate(new Uint8Array(plain)))));
 }

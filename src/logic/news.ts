@@ -14,6 +14,8 @@ import { lookBackNews } from './story';
 export interface NewsItem {
   key: string;
   text: string;
+  /** What to do about it, as a link after the text. */
+  action?: { label: string; href: string };
 }
 
 /** What this phone remembers about news it has shown. Never synced. */
@@ -155,7 +157,8 @@ function candidates(state: SyncedState, today: string, memory: NewsMemory, curre
     const when = days === 0 ? 'ends today' : days === 1 ? 'ends tomorrow' : `ends in ${days} days`;
     const item = {
       key: `promo:${a.id}:${a.promoEndsOn}:${bucket}`,
-      text: `${roleName(state, a)}’s 0% deal ${when} (${formatDay(a.promoEndsOn!)}), with ${formatMoneyWhole(owed, currency)} still on it. Moving it? “Move to a new bank” on the card keeps its history.`,
+      text: `${roleName(state, a)}’s 0% deal ${when} (${formatDay(a.promoEndsOn!)}), with ${formatMoneyWhole(owed, currency)} still on it.`,
+      action: { label: 'Moving it?', href: `#/accounts/${a.id}/switch` },
     };
     (days <= 14 ? urgent : rest).push(item);
   }
