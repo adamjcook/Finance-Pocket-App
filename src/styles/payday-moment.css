@@ -97,8 +97,9 @@
 
 .payday-moment h1 {
   position: relative;
-  font-size: clamp(36px, 12vw, var(--fs-display)); /* "Our December" on one line at 320px */
-  line-height: 1.05;
+  font-size: clamp(44px, 15vw, 64px); /* bigger than anything else in the app: it’s payday */
+  line-height: 1;
+  color: var(--gilt-ink);
   font-weight: var(--fw-bold);
   letter-spacing: -0.035em;
   text-wrap: balance;
@@ -112,12 +113,6 @@
   /* A little stronger than usual, for when a wave passes behind. */
   color: color-mix(in srgb, var(--text) 50%, var(--text-2));
   text-wrap: pretty;
-}
-
-.payday-moment-last {
-  display: block;
-  margin-top: 10px;
-  font-size: var(--fs-footnote);
 }
 
 .payday-moment-actions {

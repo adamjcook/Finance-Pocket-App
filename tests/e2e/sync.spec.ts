@@ -1111,7 +1111,7 @@ test('the payday summary: every update in the window adds up, then it goes once 
   // Payday, nothing saved yet: opening the app, payday takes over the screen…
   await page.goto('.#/');
   await page.reload();
-  const moment = page.getByRole('dialog', { name: 'It’s payday' });
+  const moment = page.getByRole('dialog', { name: 'It’s payday!' });
   await expect(moment).toBeVisible();
   await moment.getByRole('button', { name: 'Not now' }).click();
   await expect(moment).toHaveCount(0);
@@ -1170,7 +1170,7 @@ test('the payday summary: every update in the window adds up, then it goes once 
   // The next payday takes over again, and leads straight to the update.
   await page.clock.setSystemTime(new Date('2026-12-31T12:00:00'));
   await page.reload();
-  await page.getByRole('dialog', { name: 'Our December payday' }).getByRole('button', { name: 'Update balances' }).click();
+  await page.getByRole('dialog', { name: 'Payday’s here!' }).getByRole('button', { name: 'Update balances' }).click();
   await expect(page.getByRole('heading', { name: 'Update', exact: true })).toBeVisible();
   await expect(page.locator('.payday-moment')).toHaveCount(0);
   await page.getByLabel('New balance for Barclaycard').fill('600'); // nothing left in the way

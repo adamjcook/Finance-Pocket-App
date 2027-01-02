@@ -1,9 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { localDay, paydayMomentDue, paydaySummary } from '../../logic/payday';
-import { daysBetween, formatDay, lastManualUpdate } from '../../logic/progress';
 import { patchDevice, useApp } from '../../model/store';
 import { navigate, useRoute } from '../../router';
-import { paydayName } from './HomeCards';
 import { whenSplashGone } from './Splash';
 
 /** Dev build only: plays the payday screen on demand (the button in the dev banner). */
@@ -136,8 +134,6 @@ export function PaydayMoment() {
 
   const today = localDay(new Date());
   const { window: days } = paydaySummary(app.state, new Date());
-  const last = lastManualUpdate(app.state);
-  const ago = last ? daysBetween(last, today) : 0;
   return (
     <div
       ref={root}
@@ -172,15 +168,8 @@ export function PaydayMoment() {
             </svg>
           </span>
         </div>
-        <h1 id="payday-moment-title">{today === days.opens ? 'It’s payday' : paydayName(days)}</h1>
-        <p id="payday-moment-text">
-          Put in your latest balances and see how you both did this month.
-          {last && ago > 0 && (
-            <span class="payday-moment-last">
-              Last updated {formatDay(last)}, {ago} day{ago === 1 ? '' : 's'} ago.
-            </span>
-          )}
-        </p>
+        <h1 id="payday-moment-title">{today === days.opens ? 'It’s payday!' : 'Payday’s here!'}</h1>
+        <p id="payday-moment-text">Best day of the month! Pop in your balances and let’s see how you two did.</p>
       </div>
       <div class="payday-moment-actions">
         <button class="btn-primary btn-big" onClick={() => leave('update')}>
