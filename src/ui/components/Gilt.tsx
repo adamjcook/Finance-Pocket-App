@@ -9,7 +9,7 @@ const SPARKLES = [
   { x: 76, y: 100, size: 16 },
   { x: 27, y: 100, size: 11 },
   { x: 0, y: 77, size: 17 },
-  { x: 0, y: 33, size: 11 },
+  { x: 0, y: 45, size: 11 },
 ];
 
 /** Where the glint sets off from, in degrees clockwise from 12 o'clock; matches `gilt-turn` in motion.css. */
