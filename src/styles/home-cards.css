@@ -186,15 +186,29 @@
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
 
-/* A wedge of light, big enough to reach the corners however it's turned. */
-.gilt-glint {
+/* Dark, leaving plain gold, until the card is on screen (and always with
+   reduced motion). */
+.gilt-light {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+/* Two broad, soft lights opposite each other, on a disc big enough to reach
+   the corners however it's turned. */
+.gilt-glow {
   position: absolute;
   top: 50%;
   left: 50%;
   width: 260%;
   aspect-ratio: 1;
-  opacity: 0;
-  background: conic-gradient(transparent 290deg, var(--gilt-glint) 352deg, transparent 360deg);
+  background: conic-gradient(
+    var(--gilt-glint),
+    transparent 60deg 120deg,
+    var(--gilt-glint) 180deg,
+    transparent 240deg 300deg,
+    var(--gilt-glint)
+  );
   transform: translate(-50%, -50%);
 }
 
@@ -203,7 +217,6 @@
   width: var(--size);
   height: var(--size);
   margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
-  opacity: 0;
   background: var(--gilt-glint);
   clip-path: polygon(50% 0, 59% 41%, 100% 50%, 59% 59%, 50% 100%, 41% 59%, 0 50%, 41% 41%);
 }
