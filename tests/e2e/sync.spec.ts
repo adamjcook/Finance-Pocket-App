@@ -912,11 +912,10 @@ test('a pension and a Junior ISA: their own cards and lines, never in net worth'
   await expect(held.locator('.held-row', { hasText: 'Private Pension' })).toContainText('£40,000');
   await expect(held.locator('.held-row', { hasText: "Ellie's Junior ISA" })).toContainText('£4,800');
 
-  // A row opens the Held apart page, at that account, with its detail.
+  // A row opens that account's own page.
   await held.locator('.held-row', { hasText: "Ellie's Junior ISA" }).click();
-  await expect(page.getByRole('heading', { name: 'Held apart' })).toBeVisible();
-  await expect(page.locator('.held-section.focused h2')).toHaveText("Ellie's Junior ISA");
-  await expect(page.locator('.held-section.focused .big-number')).toHaveText('£4,800');
+  await expect(page.locator('h1')).toHaveText("Ellie's Junior ISA");
+  await expect(page.locator('.big-number')).toHaveText('£4,800');
   await expect(page.locator('.tab.active')).toHaveText('Home');
 
   // A payday update gives them their own lines and first-time milestones,
@@ -947,32 +946,76 @@ test('two pensions make one pot: together now, and together for retirement', asy
   await expect(row).toContainText('£50,000');
   await expect(page.locator('.pot-members .held-row')).toHaveCount(2);
   await expect(page.locator('.held-row')).toHaveCount(2);
-  await expect(row).not.toContainText('Heading for');
+  await expect(row).not.toContainText('About');
   await row.click();
-  const pot = page.locator('.held-section.focused');
-  await expect(pot.locator('h2')).toHaveText('Our pension pot');
-  await expect(pot.locator('.big-number')).toHaveText('£50,000');
-
-  // It waits for both dates of birth rather than leaving one out of the total.
-  for (const name of ['First SIPP', 'Second SIPP']) {
-    await pot.getByRole('button', { name }).click();
-    await page.getByLabel('Date of birth').fill(name === 'First SIPP' ? '1990-05-17' : '1992-05-17');
-    await page.getByRole('button', { name: 'Save changes' }).click();
-    await expect(page.getByRole('heading', { name: 'Held apart' })).toBeVisible(); // saved, and back
-    await page.goto('.#/held/pensions');
-  }
-  await expect(pot.locator('.ahead-sub')).toContainText('by 17 May 2058');
+  await expect(page.locator('h1')).toHaveText('Our pension pot');
+  await expect(page.locator('.big-number')).toHaveText('£50,000');
   const pounds = async (l: import('@playwright/test').Locator) =>
     (await l.allInnerTexts()).map((t) => Number(t.replace(/[^0-9]/g, '')));
-  const [total] = await pounds(pot.locator('.ahead-figure .num'));
-  const parts = await pounds(pot.locator('.pot-parts .num'));
+  // So far: what each pension holds today.
+  expect(await pounds(page.locator('.pot-parts .num'))).toEqual([40000, 10000]);
+
+  // It waits for both dates of birth rather than leaving one out of the total.
+  await page.getByRole('button', { name: 'Looking ahead' }).click();
+  for (const name of ['First SIPP', 'Second SIPP']) {
+    await page.locator('.ahead-empty').getByRole('button', { name }).click();
+    await page.getByLabel('Date of birth').fill(name === 'First SIPP' ? '1990-05-17' : '1992-05-17');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    // Saved, and back on the pot, still looking ahead.
+    await expect(page.locator('h1')).toHaveText('Our pension pot');
+    await expect(page.getByRole('button', { name: 'Looking ahead' })).toHaveAttribute('aria-pressed', 'true');
+  }
+  await expect(page.locator('.ahead-sub')).toContainText('by 17 May 2058');
+  const [total] = await pounds(page.locator('.ahead-figure .num'));
+  const parts = await pounds(page.locator('.pot-parts .num'));
   expect(parts).toHaveLength(2);
   expect(parts[0] + parts[1]).toBe(total);
-  // …and each part is the figure in that pension's own section.
-  const own = await pounds(page.locator('.held-section:not(.pension-pot) .ahead-figure .num'));
-  expect(own).toEqual(parts);
+  // …and each part is the figure on that pension's own page, a tap away.
+  for (const [i, name] of ['First SIPP', 'Second SIPP'].entries()) {
+    await page.locator('.pot-parts').getByRole('link', { name }).click();
+    await expect(page.locator('h1')).toHaveText(name);
+    expect(await pounds(page.locator('.ahead-figure .num'))).toEqual([parts[i]]);
+    await page.getByRole('button', { name: 'Our pension pot' }).click();
+    await expect(page.locator('h1')).toHaveText('Our pension pot');
+  }
   await page.goto('.#/');
-  await expect(row).toContainText('between you');
+  await expect(row).toContainText('at retirement');
+  await expect(page.locator('.held-rows-note')).toHaveText('Predictions are in today’s money.');
+});
+
+test('a page opens at its top, and going back returns to your place', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 600 });
+  await completeSetup(page, 'Adam', 'Sam');
+  await addAccount(page, 'Marcus Saver', 'Savings', '1000');
+  await addAccount(page, 'Barclaycard', 'Credit card', '900');
+  await addAccount(page, 'Private Pension', 'Pension', '40000');
+  await page.goto('.#/');
+  const row = page.locator('.held-row');
+  await row.scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const place = await page.evaluate(() => window.scrollY);
+  expect(place).toBeGreaterThan(200);
+  const y = () => page.evaluate(() => window.scrollY);
+
+  for (const back of ['button', 'gesture']) {
+    // Tapping the tab you're on doesn't make it lose track.
+    await page.locator('.tab', { hasText: 'Home' }).click();
+    await row.click();
+    await expect(page.locator('h1')).toHaveText('Private Pension');
+    expect(await y()).toBe(0);
+    // Editing opens at the top of the form, and Cancel leads back here.
+    await page.evaluate(() => window.scrollTo(0, 9999));
+    await page.getByRole('button', { name: 'Edit account' }).click();
+    await expect(page.locator('h1')).toHaveText('Edit account');
+    expect(await y()).toBe(0);
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.locator('h1')).toHaveText('Private Pension');
+
+    if (back === 'button') await page.getByRole('button', { name: 'Home' }).click();
+    else await page.goBack();
+    await expect(row).toBeVisible();
+    await expect.poll(y).toBe(place);
+  }
 });
 
 test('a date of birth is set once: from a pension or in Settings, for all of that person’s pensions', async ({ page }) => {
@@ -987,8 +1030,16 @@ test('a date of birth is set once: from a pension or in Settings, for all of tha
     await page.getByRole('button', { name: 'Save changes' }).click();
     await expect(page.getByRole('heading', { name: 'Accounts' })).toBeVisible();
   }
-  await page.goto('.#/held');
-  await expect(page.locator('.held-section:not(.pension-pot) .ahead-figure')).toHaveCount(2);
+  // Each pension's page shows the age its prediction runs to.
+  const expectAge = async (text: string) => {
+    for (const name of ['SIPP', 'Work pension']) {
+      await page.goto('.#/');
+      await page.locator('.pot-members').getByRole('link', { name }).click();
+      await page.getByRole('button', { name: 'Looking ahead' }).click();
+      await expect(page.locator('.ahead-figure')).toContainText(text);
+    }
+  };
+  await expectAge('at 66');
 
   // Settings has it too; a new retirement age there moves both.
   await page.goto('.#/settings');
@@ -1003,16 +1054,14 @@ test('a date of birth is set once: from a pension or in Settings, for all of tha
   await expect(age).toHaveAttribute('aria-valuenow', '67');
   await age.press('ArrowRight');
   await expect(age).toHaveAttribute('aria-valuetext', '68, in 2058');
-  await page.goto('.#/held');
-  for (const i of [0, 1]) {
-    await expect(page.locator('.held-section:not(.pension-pot) .ahead-figure').nth(i)).toContainText('at 68');
-  }
+  await expectAge('at 68');
 
   // Cleared in Settings, it's gone everywhere.
   await page.goto('.#/settings');
   await page.getByRole('button', { name: 'Clear your date of birth' }).click();
   await expect(page.getByLabel('Your date of birth', { exact: true })).toHaveValue('');
-  await page.goto('.#/held');
+  await page.goto('.#/held/pensions?view=ahead');
+  await expect(page.locator('.ahead-empty button')).toHaveCount(2);
   await expect(page.locator('.ahead-figure')).toHaveCount(0);
 });
 

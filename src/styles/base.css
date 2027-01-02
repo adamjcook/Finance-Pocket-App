@@ -416,6 +416,8 @@ button:disabled {
   .drag-handle:hover:not(:disabled),
   .double-check-row:hover:not(:disabled),
   .held-row:hover,
+  .pot-total:hover,
+  .pot-parts a:hover,
   .story-link:hover {
     background: var(--surface-2);
   }

@@ -12,18 +12,18 @@ import { DateInput } from './components/DateInput';
 import { PhotoField } from './components/PhotoField';
 import { relayReady } from '../sync/relay';
 import { currencySymbol } from '../logic/money';
-import { navigate } from '../router';
+import { goBack } from '../router';
 import { Icon } from './components/Icon';
 
 interface Props {
   id: string | null; // null = create
-  /** Opened from the Held apart page: back, cancel and save return there. */
-  fromHeld?: boolean;
-  /** Opened from "Set up a prediction": start at the prediction fields. */
+  /** Opened from a held account's page ("held", or "held-pot" via the pension pot) or the pot's ("pot"): back, cancel and save return there. */
+  from?: string | null;
+  /** Opened from a prediction: start at its fields. */
   focusPrediction?: boolean;
 }
 
-export function AccountForm({ id, fromHeld = false, focusPrediction = false }: Props) {
+export function AccountForm({ id, from = null, focusPrediction = false }: Props) {
   const app = useApp();
   const existing = id ? app?.state.accounts.find((a) => a.id === id) : undefined;
   // A name kept across bank switches: the Name field edits that, not the account's own.
@@ -51,21 +51,27 @@ export function AccountForm({ id, fromHeld = false, focusPrediction = false }: P
   const [paidInPer, setPaidInPer] = useState<'week' | 'month'>(existing?.paidInPer ?? 'month');
   const [taxRelief, setTaxRelief] = useState(existing?.taxRelief ?? false);
   const [growth, setGrowth] = useState(String(existing?.growthPct ?? DEFAULT_GROWTH_PCT));
+  const predictionRef = useRef<HTMLElement>(null);
   const birthRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!focusPrediction) return;
-    birthRef.current?.closest('section')?.scrollIntoView({ block: 'start' });
+    predictionRef.current?.scrollIntoView({ block: 'start' });
     birthRef.current?.focus({ preventScroll: true });
   }, [focusPrediction]);
 
   // Where back, cancel and save go: the page this was opened from.
-  const back = fromHeld && id ? { route: `/held/${id}`, label: 'Held apart' } : { route: '/accounts', label: 'Accounts' };
+  const back =
+    from === 'pot'
+      ? { route: '/held/pensions', label: 'Our pension pot' }
+      : from && id
+        ? { route: `/held/${id}${from === 'held-pot' ? '?from=pot' : ''}`, label: alias?.name ?? existing?.name ?? 'Back' }
+        : { route: '/accounts', label: 'Accounts' };
 
   if (!app) return null;
   if (id && !existing) {
     return (
       <div>
-        <button class="back-link" onClick={() => navigate(back.route)}>
+        <button class="back-link" onClick={() => goBack(back.route)}>
           <Icon name="back" size={20} />
           {back.label}
         </button>
@@ -155,13 +161,13 @@ export function AccountForm({ id, fromHeld = false, focusPrediction = false }: P
       });
     }
     // Back where it was opened from, unless it's no longer held apart.
-    navigate(fromHeld && HELD_ONLY_KINDS.includes(kind) ? back.route : '/accounts');
+    goBack(HELD_ONLY_KINDS.includes(kind) ? back.route : '/accounts');
   };
 
   const setArchived = async (archived: boolean) => {
     const { device } = getStore();
     await mutate((s) => updateAccount(s, { deviceId: device.deviceId }, existing!.id, { archived }));
-    navigate('/accounts');
+    goBack('/accounts');
   };
 
   const owners: { value: Owner; label: string }[] = [
@@ -172,7 +178,7 @@ export function AccountForm({ id, fromHeld = false, focusPrediction = false }: P
 
   return (
     <div>
-      <button class="back-link" onClick={() => navigate(back.route)}>
+      <button class="back-link" onClick={() => goBack(back.route)}>
         <Icon name="back" size={20} />
         {back.label}
       </button>
@@ -296,7 +302,7 @@ export function AccountForm({ id, fromHeld = false, focusPrediction = false }: P
 
 
       {isHeld && (
-        <section class="group form-group">
+        <section ref={predictionRef} class="group form-group">
           <h2 class="group-label">Looking ahead</h2>
           <div class="card">
             <p class="form-intro">
@@ -433,7 +439,7 @@ export function AccountForm({ id, fromHeld = false, focusPrediction = false }: P
         <button class="btn-primary btn-big" disabled={!name.trim() || placingPhoto} onClick={() => void save()}>
           {placingPhoto ? 'Finish the photo first' : existing ? 'Save changes' : 'Add account'}
         </button>
-        <button class="btn-big btn-quiet" onClick={() => navigate(back.route)}>
+        <button class="btn-big btn-quiet" onClick={() => goBack(back.route)}>
           Cancel
         </button>
       </div>

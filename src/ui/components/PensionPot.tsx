@@ -7,13 +7,14 @@ import { projectAccount, projectionAge, projectPot } from '../../logic/projectio
 import { navigate } from '../../router';
 import { Avatar } from './Avatar';
 import { Chart } from './Chart';
+import { HeldFigure, HeldHeader, HeldViewSwitch, useHeldView } from './HeldParts';
 import { Icon } from './Icon';
 
 /**
  * Both partners' pensions as one pot: what's in it now and what the two of
  * them could have for retirement. Shown once there are two or more pensions,
- * as the headline of Home's Held apart card, with each pension under it, and the first section of the
- * Held apart page (#/held/pensions).
+ * as the headline of Home's Held apart card, with each pension under it, and
+ * on a page of its own (#/held/pensions) that leads on to each pension's.
  */
 
 export const POT_ID = 'pensions';
@@ -22,6 +23,8 @@ export interface PotAccount {
   account: Account;
   current: number;
   delta30: number;
+  /** The day of its first balance. */
+  since: string;
 }
 
 /** The pot's history (through any past providers) and where it's heading. */
@@ -38,6 +41,12 @@ function potAhead(pots: PotAccount[], today: string) {
     ? null
     : projectPot(pots.map((p) => ({ projection: projectAccount(p.account, p.current, today), balance: p.current })));
   return { missing, ahead };
+}
+
+/** "Sam's date of birth", or "a date of birth" for a pension that isn't marked as either partner's. */
+function dateNeeded(state: SyncedState, account: Account): string {
+  const { partnerAName, partnerBName } = state.settings;
+  return account.owner === 'joint' ? 'a date of birth' : `${account.owner === 'A' ? partnerAName : partnerBName}’s date of birth`;
 }
 
 /** Two of the pot's pictures, overlapping, in the space of one. */
@@ -66,9 +75,10 @@ export function PensionPotTotal({
   today: string;
 }) {
   const currency = state.settings.currency;
-  const { ahead } = potAhead(pots, today);
+  const { ahead, missing } = potAhead(pots, today);
+  const partly = missing.length > 0 && missing.length < pots.length;
   return (
-    <a class="pot-total" href={`#/held/${POT_ID}`}>
+    <a class="pot-total" href={`#/held/${POT_ID}${partly ? '?view=ahead' : ''}`}>
       <span class="grow">
         <span class="pot-total-name">Our pension pot</span>
         <span class="big-number">{formatMoneyWhole(pots.reduce((s, p) => s + p.current, 0), currency)}</span>
@@ -82,8 +92,12 @@ export function PensionPotTotal({
         )}
         {ahead && (
           <span class="held-row-ahead">
-            Heading for about <span class="num">{formatMoneyCompact(ahead.about, currency)}</span> between you
+            About <span class="num">{formatMoneyCompact(ahead.about, currency)}</span> at retirement
           </span>
+        )}
+        {/* Some of the pensions have a prediction below but the total can't: say why. */}
+        {partly && (
+          <span class="held-row-ahead">Add {dateNeeded(state, missing[0])} to see where it’s heading</span>
         )}
       </span>
       <Icon name="chevron" size={18} class="row-chevron" />
@@ -91,104 +105,114 @@ export function PensionPotTotal({
   );
 }
 
-/** The Held apart page's section for the pot. */
-export function PensionPotSection({
+/**
+ * The pot's page: how it has really grown, or where it could get to, with
+ * what each pension adds to whichever is showing. Pensions go by their own
+ * names, not the partners', so the list never ranks one against the other.
+ */
+export function PensionPotPage({
   state,
   pots,
   today,
-  focused,
+  opensAhead,
 }: {
   state: SyncedState;
   pots: PotAccount[];
   today: string;
-  focused: boolean;
+  opensAhead: boolean;
 }) {
-  const { currency, partnerAName, partnerBName } = state.settings;
+  const { currency } = state.settings;
+  const [view, setView] = useHeldView(opensAhead);
   const { series, current, missing, ahead } = pensionPot(state, pots, today);
-  const who = { A: partnerAName, B: partnerBName, joint: 'Joint' };
   const couple = pots.some((p) => p.account.owner === 'A') && pots.some((p) => p.account.owner === 'B');
   // Added up per pension, so one that's new to the app isn't counted as growth.
   const delta = pots.reduce((sum, p) => sum + p.delta30, 0);
+  // A pension added after the others lifts the chart by all it already held.
+  const joined = pots.filter((p) => series.length > 1 && p.since > series[0].day);
+  // Nothing to predict, and nothing to fill in, once every age has passed.
+  const canLookAhead = ahead !== null || missing.length > 0;
+  const looking = canLookAhead && view === 'ahead';
   return (
-    <section class={`dash-section held-section pension-pot ${focused ? 'focused' : ''}`} id={`held-${POT_ID}`}>
-      <div class="held-head">
-        <PotAvatars state={state} pots={pots} size={48} />
-        <h2>Our pension pot</h2>
-      </div>
-      <div class="dash-body">
-        <div class="figure-row">
-          <div class="grow">
-            <div class="big-number">{formatMoneyWhole(current, currency)}</div>
-            <div class="figure-caption">in {pots.length} pensions today</div>
-          </div>
-          {delta !== 0 && (
-            <div>
-              <span class={`delta ${delta > 0 ? 'delta-up' : 'delta-flat'}`}>
-                <Icon name={delta > 0 ? 'up' : 'down'} />
-                <span class="visually-hidden">{delta > 0 ? 'up ' : 'down '}</span>
-                {formatMoneyWhole(Math.abs(delta), currency)}
-              </span>
-              <div class="delta-note">last 30 days</div>
+    <div>
+      <HeldHeader back={{ route: '/', label: 'Home' }} picture={<PotAvatars state={state} pots={pots} size={48} />} name="Our pension pot">
+        Kept out of net worth, as it can’t be used until you retire.
+      </HeldHeader>
+      <section class="dash-section" aria-label="Our pension pot">
+        <div class="dash-body held-body">
+          <HeldFigure current={current} delta={delta} caption={`in ${pots.length} pensions today`} currency={currency} />
+          {canLookAhead && <HeldViewSwitch view={view} onChange={setView} />}
+          {!looking && (
+            <>
+              <Chart series={series} currency={currency} color="var(--accent)" />
+              {joined.length > 0 && (
+                <p class="ahead-note">
+                  Not all of the rise is growth:{' '}
+                  {joined.map((p) => `${roleName(state, p.account)} was added on ${formatDay(p.since)}`).join(', and ')}.
+                </p>
+              )}
+            </>
+          )}
+          {looking && missing.length > 0 && (
+            <div class="ahead ahead-empty">
+              <p>To see what you could have together for retirement, add a date of birth to:</p>
+              {missing.map((a) => (
+                <button class="btn-sm" key={a.id} onClick={() => navigate(`/accounts/${a.id}?from=pot&focus=prediction`)}>
+                  {roleName(state, a)}
+                </button>
+              ))}
             </div>
           )}
-        </div>
-        {!ahead && series.length > 1 && <Chart series={series} currency={currency} color="var(--accent)" />}
-        {missing.length > 0 && (
-          <div class="ahead ahead-empty">
-            <p>To see what you could have together for retirement, add a date of birth to:</p>
-            {missing.map((a) => (
-              <button class="btn-sm" key={a.id} onClick={() => navigate(`/accounts/${a.id}?from=held&focus=prediction`)}>
-                {roleName(state, a)}
-              </button>
-            ))}
-          </div>
-        )}
-        {ahead && (
-          <div class="ahead">
-            <h3>For our retirement</h3>
-            <p class="ahead-figure">
-              <span class="num">About {formatMoneyWhole(ahead.about, currency)}</span> together
-            </p>
-            <p class="ahead-sub">
-              In today’s money, by {formatDay(ahead.end)},{' '}
-              {couple ? 'when you’ve both reached retirement' : 'when the last one reaches its age'}. Could be{' '}
-              <span class="num">
-                {formatMoneyCompact(ahead.final.low, currency)} to {formatMoneyCompact(ahead.final.high, currency)}
-              </span>
-              .
-            </p>
-            <Chart
-              series={ahead.points}
-              band={ahead.points}
-              lead={series}
-              currency={currency}
-              color="var(--accent)"
-              endLabel={formatDay(ahead.end)}
-            />
-            <ul class="pot-parts">
-              {pots.map(({ account: a }, i) => {
-                const age = projectionAge(a);
-                const year = Number(a.birthDate!.slice(0, 4)) + age;
-                return (
-                  <li key={a.id}>
-                    <span class="grow">
-                      <span class="pot-part-name">{roleName(state, a)}</span>
+          {looking && ahead && (
+            <div class="ahead">
+              <p class="ahead-figure">
+                <span class="num">About {formatMoneyWhole(ahead.about, currency)}</span> together
+              </p>
+              <p class="ahead-sub">
+                In today’s money, by {formatDay(ahead.end)},{' '}
+                {couple ? 'when you’ve both reached retirement' : 'when the last one reaches its age'}. Could be{' '}
+                <span class="num">
+                  {formatMoneyCompact(ahead.final.low, currency)} to {formatMoneyCompact(ahead.final.high, currency)}
+                </span>
+                .
+              </p>
+              <Chart
+                series={ahead.points}
+                band={ahead.points}
+                lead={series}
+                currency={currency}
+                color="var(--accent)"
+                endLabel={formatDay(ahead.end)}
+              />
+            </div>
+          )}
+          <ul class="pot-parts">
+            {pots.map(({ account: a, current: now }, i) => {
+              const age = projectionAge(a);
+              return (
+                <li key={a.id}>
+                  <a href={`#/held/${a.id}?from=pot${looking ? '&view=ahead' : ''}`}>
+                    <Avatar state={state} account={a} size={32} />
+                    <span class="pot-part-name">{roleName(state, a)}</span>
+                    <span class="num">{formatMoneyWhole(looking && ahead ? ahead.parts[i] : now, currency)}</span>
+                    {looking && ahead && (
                       <span class="pot-part-when">
-                        {who[a.owner]}, at {age} in {year}
+                        at {age}, in {Number(a.birthDate!.slice(0, 4)) + age}
                       </span>
-                    </span>
-                    <span class="num">{formatMoneyWhole(ahead.parts[i], currency)}</span>
-                  </li>
-                );
-              })}
-            </ul>
+                    )}
+                    <Icon name="chevron" size={18} class="row-chevron" />
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+          {looking && ahead && (
             <p class="ahead-note">
-              Adds up each pension’s own prediction below. One that gets there first is counted as it stood then, with
-              nothing taken out. The State Pension isn’t included. An estimate, not a promise.
+              Adds up each pension’s own prediction. One that gets there first stays as it was then, with nothing taken
+              out. The State Pension isn’t included. An estimate, not a promise.
             </p>
-          </div>
-        )}
-      </div>
-    </section>
+          )}
+        </div>
+      </section>
+    </div>
   );
 }

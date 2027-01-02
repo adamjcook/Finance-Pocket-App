@@ -1,4 +1,3 @@
-import { useEffect } from 'preact/hooks';
 import type { Account, SyncedState } from '../model/types';
 import { ACCOUNT_KIND_LABELS, JUNIOR_KINDS, PENSION_KINDS } from '../model/types';
 import { useApp } from '../model/store';
@@ -6,17 +5,19 @@ import { bankLabel, lineage, roleName, withPerson } from '../model/repo';
 import { heldProgress, monthlyToTarget, dueWithinMonth, formatDay, toDay, todayISO, type SeriesPoint } from '../logic/progress';
 import { formatMoneyCompact, formatMoneyWhole } from '../logic/money';
 import { INFLATION_PCT, projectAccount, RANGE_PCT, roughly } from '../logic/projection';
-import { navigate } from '../router';
+import { goBack, navigate } from '../router';
 import { Avatar } from './components/Avatar';
 import { Chart } from './components/Chart';
+import { HeldFigure, HeldHeader, HeldViewSwitch, useHeldView } from './components/HeldParts';
 import { Icon } from './components/Icon';
-import { PensionPotTotal, PensionPotSection, POT_ID, type PotAccount } from './components/PensionPot';
+import { PensionPotPage, PensionPotTotal, POT_ID, type PotAccount } from './components/PensionPot';
 
 /**
  * Money held apart from net worth: pensions (can't be used yet) and
  * children's Junior ISAs (their money). Home shows them as one compact card
  * of rows, a row per account, so another child's ISA adds a line rather than
- * a whole card; each row opens this page, where the charts and goals live.
+ * a whole card; each row opens that account's own page, with its chart,
+ * prediction and goal.
  */
 
 /** Pensions first, then children's accounts, each in the order they were added, ready to predict from. */
@@ -33,8 +34,8 @@ function potAccounts(state: SyncedState, today: string): PotAccount[] {
   const pensions = heldAccounts(state).filter((a) => PENSION_KINDS.includes(a.kind));
   if (pensions.length < 2) return [];
   return pensions.map((account) => {
-    const { current, delta30 } = accountProgress(state, account, today);
-    return { account, current, delta30 };
+    const { current, delta30, series } = accountProgress(state, account, today);
+    return { account, current, delta30, since: series[0]?.day ?? today };
   });
 }
 
@@ -103,6 +104,7 @@ function LookingAhead({
   history,
   currency,
   today,
+  from,
 }: {
   account: Account;
   balance: number;
@@ -110,6 +112,8 @@ function LookingAhead({
   history: SeriesPoint[];
   currency: string;
   today: string;
+  /** Where the account form should come back to. */
+  from: string;
 }) {
   if (!account.birthDate) {
     return (
@@ -118,7 +122,7 @@ function LookingAhead({
           See where this could get to{account.kind === 'junior_isa' ? ' by their 18th birthday' : ''}. All it needs is a
           date of birth.
         </p>
-        <button class="btn-sm" onClick={() => navigate(`/accounts/${account.id}?from=held&focus=prediction`)}>
+        <button class="btn-sm" onClick={() => navigate(`/accounts/${account.id}?from=${from}&focus=prediction`)}>
           Set up a prediction
         </button>
       </div>
@@ -130,7 +134,6 @@ function LookingAhead({
   const low = Math.max(0, growthPct - RANGE_PCT);
   return (
     <div class="ahead">
-      <h3>Looking ahead</h3>
       <p class="ahead-figure">
         <span class="num">About {formatMoneyWhole(roughly(final.value), currency)}</span> at {p.age}
       </p>
@@ -185,6 +188,7 @@ function HeldRow({
       <Avatar state={state} account={a} size={part ? 32 : 40} />
       <span class="held-row-main">
         <span class="held-row-name">{roleName(state, a)}</span>
+        <span class="held-row-figure num">{formatMoneyWhole(p.current, currency)}</span>
         {(!part || moved !== 0) && (
           <span class="held-row-sub">
             {!part && ACCOUNT_KIND_LABELS[a.kind]}
@@ -201,12 +205,10 @@ function HeldRow({
         )}
         {ahead && (
           <span class="held-row-ahead">
-            Heading for about <span class="num">{formatMoneyCompact(roughly(ahead.final.value), currency)}</span> at{' '}
-            {ahead.age}
+            About <span class="num">{formatMoneyCompact(roughly(ahead.final.value), currency)}</span> at {ahead.age}
           </span>
         )}
       </span>
-      <span class="held-row-figure num">{formatMoneyWhole(p.current, currency)}</span>
       <Icon name="chevron" size={18} class="row-chevron" />
     </a>
   );
@@ -232,6 +234,7 @@ export function HeldRows({
   const pots = potAccounts(state, today);
   const inPot = new Set(pots.map((p) => p.account.id));
   const row = { state, today, change, window };
+  const predicted = heldAccounts(state).some((a) => projectAccount(a, 0, today));
   return (
     <div class="dash-body held-rows">
       {pots.length > 0 && (
@@ -243,7 +246,7 @@ export function HeldRows({
             window={window}
             today={today}
           />
-          <div class="pot-members">
+          <div class="pot-members" role="group" aria-label="In our pension pot">
             {pots.map((p) => (
               <HeldRow key={p.account.id} {...row} account={p.account} part />
             ))}
@@ -255,77 +258,110 @@ export function HeldRows({
         .map((a) => (
           <HeldRow key={a.id} {...row} account={a} />
         ))}
+      {predicted && <p class="held-rows-note">Predictions are in today’s money.</p>}
     </div>
   );
 }
 
-/** #/held and #/held/<accountId or 'pensions'>: the pension pot, then every held account with its chart and goal. */
-export function HeldPage({ focus }: { focus: string | null }) {
+/** One held account's page: its history and goal so far, or where it could get to. */
+function HeldAccountPage({
+  state,
+  account: a,
+  today,
+  fromPot,
+  opensAhead,
+}: {
+  state: SyncedState;
+  account: Account;
+  today: string;
+  /** Opened from the pension pot's page rather than Home. */
+  fromPot: boolean;
+  opensAhead: boolean;
+}) {
+  const currency = state.settings.currency;
+  const [view, setView] = useHeldView(opensAhead);
+  const p = accountProgress(state, a, today);
+  const name = roleName(state, a);
+  const bank = bankLabel(state, a);
+  // Nothing to predict, and nothing to fill in, once the birthday has passed.
+  const canLookAhead = !a.birthDate || projectAccount(a, p.current, today) !== null;
+  const looking = canLookAhead && view === 'ahead';
+  return (
+    <div>
+      <HeldHeader
+        back={fromPot ? { route: `/held/${POT_ID}`, label: 'Our pension pot' } : { route: '/', label: 'Home' }}
+        picture={<Avatar state={state} account={a} size={48} />}
+        name={name}
+      >
+        {a.kind === 'junior_isa'
+          ? 'Kept out of net worth, as it’s your child’s money.'
+          : 'Kept out of net worth, as it can’t be used until you retire.'}
+      </HeldHeader>
+      <section class="dash-section" aria-label={name}>
+        <div class="dash-body held-body">
+          <HeldFigure
+            current={p.current}
+            delta={p.delta30}
+            caption={`${ACCOUNT_KIND_LABELS[a.kind]}${bank ? ` · ${bank}` : ''}`}
+            currency={currency}
+          />
+          {canLookAhead && <HeldViewSwitch view={view} onChange={setView} />}
+          {looking ? (
+            <LookingAhead
+              account={a}
+              balance={p.current}
+              history={p.series}
+              currency={currency}
+              today={today}
+              from={fromPot ? 'held-pot' : 'held'}
+            />
+          ) : (
+            <>
+              <Chart series={p.series} currency={currency} color="var(--accent)" />
+              <Goal account={a} name={name} current={p.current} currency={currency} today={today} />
+            </>
+          )}
+          <button
+            class="btn-sm btn-quiet held-edit"
+            onClick={() => navigate(`/accounts/${a.id}?from=${fromPot ? 'held-pot' : 'held'}${looking ? '&focus=prediction' : ''}`)}
+          >
+            Edit account
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/**
+ * #/held/pensions (the pot) or #/held/<accountId>, each a page of its own.
+ * "?from=pot" goes back to the pot; "?view=ahead" opens at the prediction.
+ */
+export function HeldPage({ id, fromPot = false, opensAhead = false }: { id: string | null; fromPot?: boolean; opensAhead?: boolean }) {
   const app = useApp();
-  useEffect(() => {
-    if (!focus) return;
-    document.getElementById(`held-${focus}`)?.scrollIntoView({ block: 'start' });
-  }, [focus]);
   if (!app) return null;
   const { state } = app;
   const today = toDay(todayISO());
-  const currency = state.settings.currency;
   const accounts = heldAccounts(state);
   const pots = potAccounts(state, today);
 
+  if (pots.length > 0 && (id === POT_ID || id === null)) {
+    return <PensionPotPage state={state} pots={pots} today={today} opensAhead={opensAhead} />;
+  }
+  // No pot (any more): its page shows the one pension that's left.
+  const account = id === POT_ID || id === null ? accounts[0] : accounts.find((a) => a.id === id);
+  if (account) {
+    return (
+      <HeldAccountPage state={state} account={account} today={today} fromPot={fromPot && pots.length > 0} opensAhead={opensAhead} />
+    );
+  }
   return (
     <div>
-      <button class="back-link" onClick={() => navigate('/')}>
+      <button class="back-link" onClick={() => goBack('/')}>
         <Icon name="back" size={20} />
         Home
       </button>
-      <header class="page-header" style="display:block;padding-top:6px">
-        <h1>Held apart</h1>
-        <p class="lede">
-          Pensions and your children's savings. They're kept out of net worth: a pension can't be
-          used until you retire, and a Junior ISA is your child's money.
-        </p>
-      </header>
-      {accounts.length === 0 && <p class="empty-note">No pensions or Junior ISAs yet. Add one from Accounts.</p>}
-      {pots.length > 0 && <PensionPotSection state={state} pots={pots} today={today} focused={focus === POT_ID} />}
-      {accounts.map((a) => {
-        const p = accountProgress(state, a, today);
-        return (
-          <section class={`dash-section held-section ${focus === a.id ? 'focused' : ''}`} id={`held-${a.id}`} key={a.id}>
-            <div class="held-head">
-              <Avatar state={state} account={a} size={48} />
-              <h2>{roleName(state, a)}</h2>
-            </div>
-            <div class="dash-body">
-              <div class="figure-row">
-                <div class="grow">
-                  <div class="big-number">{formatMoneyWhole(p.current, currency)}</div>
-                  <div class="figure-caption">
-                    {ACCOUNT_KIND_LABELS[a.kind]}
-                    {bankLabel(state, a) ? ` · ${bankLabel(state, a)}` : ''}
-                  </div>
-                </div>
-                {p.delta30 !== 0 && (
-                  <div>
-                    <span class={`delta ${p.delta30 > 0 ? 'delta-up' : 'delta-flat'}`}>
-                      <Icon name={p.delta30 > 0 ? 'up' : 'down'} />
-                      <span class="visually-hidden">{p.delta30 > 0 ? 'up ' : 'down '}</span>
-                      {formatMoneyWhole(Math.abs(p.delta30), currency)}
-                    </span>
-                    <div class="delta-note">last 30 days</div>
-                  </div>
-                )}
-              </div>
-              {p.series.length > 1 && <Chart series={p.series} currency={currency} color="var(--accent)" />}
-              <Goal account={a} name={roleName(state, a)} current={p.current} currency={currency} today={today} />
-              <LookingAhead account={a} balance={p.current} history={p.series} currency={currency} today={today} />
-              <button class="btn-sm btn-quiet held-edit" onClick={() => navigate(`/accounts/${a.id}?from=held`)}>
-                Edit account
-              </button>
-            </div>
-          </section>
-        );
-      })}
+      <p class="empty">{accounts.length === 0 ? 'No pensions or Junior ISAs yet. Add one from Accounts.' : 'Account not found.'}</p>
     </div>
   );
 }

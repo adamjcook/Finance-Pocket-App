@@ -138,16 +138,17 @@ function Screens() {
   else if (route === '/accounts/new') screen = <AccountForm key="new" id={null} />;
   else if (/^\/accounts\/[^/?]+\/switch$/.test(route)) screen = <SwitchBank key={route} id={route.split('/')[2]} />;
   else if (route.startsWith('/accounts/')) {
-    // "/accounts/<id>?from=held&focus=prediction": opened from the Held apart
-    // page, so saving goes back there (and, from "Set up a prediction", the
-    // form opens at the prediction fields).
+    // "/accounts/<id>?from=held&focus=prediction": opened from a held account's
+    // page ("held-pot" if that was reached from the pension pot's, "pot" from
+    // the pot's own), so saving goes back there, and opened at the prediction
+    // fields rather than the top.
     const [path, query = ''] = route.slice('/accounts/'.length).split('?');
     const params = new URLSearchParams(query);
     screen = (
       <AccountForm
         key={route}
         id={path}
-        fromHeld={params.get('from') === 'held'}
+        from={params.get('from')}
         focusPrediction={params.get('focus') === 'prediction'}
       />
     );
@@ -155,7 +156,9 @@ function Screens() {
   else if (route === '/aliases') screen = <Aliases />;
   // Pensions and Junior ISAs in full (Home shows them as compact rows).
   else if (route === '/held' || route.startsWith('/held/')) {
-    screen = <HeldPage key="held" focus={route.startsWith('/held/') ? route.slice('/held/'.length) : null} />;
+    const [id, query = ''] = route.slice('/held/'.length).split('?');
+    const params = new URLSearchParams(query);
+    screen = <HeldPage key={route} id={id || null} fromPot={params.get('from') === 'pot'} opensAhead={params.get('view') === 'ahead'} />;
   }
   else if (route === '/story') screen = <StoryPage />;
   // Update mode of the Accounts page (also where the payday reminder lands).
